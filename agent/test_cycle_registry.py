@@ -1,4 +1,5 @@
 import concurrent.futures
+import hashlib
 import pathlib
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from cycle_registry import Blocked, git, transact
+from cycle_registry import Blocked, git, transact, transition, verify_artifact_sha256
 
 
 class RegistryTest(unittest.TestCase):
@@ -15,11 +16,11 @@ class RegistryTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.remote = str(pathlib.Path(temp.name) / "origin.git")
         git("init", "--quiet", "--bare", self.remote)
-        self.source = git("commit-tree", git("mktree", stdin=""), "-m", "fixture baseline")
-        git("push", self.remote, self.source + ":refs/heads/main")
+        self.source = git("commit-tree", git("mktree", stdin="", git_dir=self.remote), "-m", "fixture baseline", git_dir=self.remote)
+        git("update-ref", "refs/heads/main", self.source, git_dir=self.remote)
 
-    def call(self, command, owner="slot", gen=1, value=""):
-        return transact(self.remote, command, owner, gen, self.source, value)
+    def call(self, command, owner="slot", gen=1, value="", ttl=600):
+        return transact(self.remote, command, owner, gen, self.source, value, ttl=ttl)
 
     def test_ten_contenders(self):
         def acquire(i):
@@ -86,6 +87,53 @@ with patch('cycle_registry.time.time', return_value=100):
         self.call("stop")
         with self.assertRaises(Blocked):
             self.call("acquire", "next")
+
+    def test_fail_closed_on_corrupted_state(self):
+        with self.assertRaises(Blocked):
+            transition(["not-a-dict"], "inspect", "", 0, "", "", 100, 600)
+        with self.assertRaises(Blocked):
+            transition({"agent": "wrong", "schema": 1}, "inspect", "", 0, "", "", 100, 600)
+        with self.assertRaises(Blocked):
+            transition({"schema": 1}, "acquire", "slot", 0, self.source, "", 100, 600)
+
+    def test_execution_expiration_blocks_stale_owner(self):
+        with patch("cycle_registry.time.time", return_value=100):
+            self.call("acquire", ttl=10)
+        with patch("cycle_registry.time.time", return_value=110):
+            for cmd, val in (("checkpoint", "c1"), ("reserve", "op1"), ("complete", ""), ("stop", "")):
+                with self.assertRaisesRegex(Blocked, "inactive lease"):
+                    self.call(cmd, value=val)
+
+    def test_release_invalidates_lease_and_blocks_old_owner(self):
+        self.call("acquire")
+        released = self.call("release")
+        self.assertEqual(released["expires"], 0)
+        with self.assertRaisesRegex(Blocked, "inactive lease"):
+            self.call("checkpoint", value="after-release")
+        resumed = self.call("acquire", owner="next")
+        self.assertEqual(resumed["generation"], 2)
+
+    def test_ttl_bounds_and_whitespace_evidence_rejected(self):
+        for bad_ttl in (0, -5, 3601, True):
+            with self.assertRaises(Blocked):
+                self.call("acquire", ttl=bad_ttl)
+        self.call("acquire")
+        self.call("reserve", value="artifact")
+        with self.assertRaises(Blocked):
+            self.call("record", value="artifact=   ")
+        with self.assertRaises(Blocked):
+            self.call("checkpoint", value="   ")
+
+    def test_verify_artifact_sha256_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = pathlib.Path(tmp) / "artifact.bin"
+            target.write_bytes(b"ofc-verified-payload")
+            expected = hashlib.sha256(b"ofc-verified-payload").hexdigest()
+            self.assertEqual(verify_artifact_sha256(target, expected), expected)
+            with self.assertRaises(Blocked):
+                verify_artifact_sha256(target, "0" * 64)
+            with self.assertRaises(Blocked):
+                verify_artifact_sha256(pathlib.Path(tmp) / "missing.bin", expected)
 
 
 if __name__ == "__main__":
