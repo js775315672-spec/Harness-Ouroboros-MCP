@@ -1,0 +1,27 @@
+{
+  "version": "2.0",
+  "agent_id": "ouroboros",
+  "branch": "dev/gemini-ofc",
+  "llm": {
+    "default_provider": "qwen_local_free",
+    "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "allow_paid_api": false,
+    "timeout_seconds": 15
+  },
+  "selection_criteria": {
+    "min_speedup_ratio": 1.15,
+    "max_regression_rate": 0.0,
+    "min_reproducibility_runs": 3,
+    "require_fenrir_pass": true,
+    "require_cerberus_pass": true
+  },
+  "safety": {
+    "max_consecutive_same_failures": 3,
+    "protected_paths": [
+      "docs/evolution/ledger.jsonl",
+      "hydra/approvals.json",
+      ".github/workflows/"
+    ],
+    "forbid_self_approval": true
+  }
+}
