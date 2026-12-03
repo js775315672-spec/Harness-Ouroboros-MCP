@@ -1,0 +1,101 @@
+name: OFC G015 isolated CPU recovery
+on:
+  push:
+    branches: [dev/ofc-g015-cpu-recovery-20261203]
+permissions:
+  contents: read
+  attestations: read
+concurrency:
+  group: ofc-g015-recovery
+  cancel-in-progress: false
+jobs:
+  qwen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODEL_SHA: 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
+      MODEL_REV: 6dd44a1fb35d11b5d1b28902876ce3cc9e882d0e
+      LLAMA_RELEASE: b12868
+    steps:
+      - name: Verified upstream CPU runtime and public GGUF
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence runtime
+          asset=llama-${LLAMA_RELEASE}-bin-ubuntu-x64.tar.gz
+          gh release download "$LLAMA_RELEASE" --repo ggml-org/llama.cpp --pattern "$asset" --dir runtime
+          gh api "repos/ggml-org/llama.cpp/releases/tags/$LLAMA_RELEASE" > evidence/release.json
+          digest=$(jq -er --arg asset "$asset" '.assets[]|select(.name==$asset)|.digest|select(startswith("sha256:"))|split(":")[1]' evidence/release.json)
+          printf '%s  %s\n' "$digest" "runtime/$asset" | sha256sum -c -
+          gh attestation verify "runtime/$asset" --repo ggml-org/llama.cpp --signer-workflow ggml-org/llama.cpp/.github/workflows/release.yml --format json > evidence/runtime-attestation.json
+          tar -xzf "runtime/$asset" -C runtime
+          curl --fail --location --retry 2 --max-time 240 --output runtime/qwen.gguf "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/$MODEL_REV/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+          printf '%s  runtime/qwen.gguf\n' "$MODEL_SHA" | sha256sum -c -
+          test "$(stat -c %s runtime/qwen.gguf)" = 491400032
+          bin=$(find runtime -type f -name llama-cli -print -quit)
+          test -n "$bin"
+          sha256sum "$bin" "runtime/$asset" runtime/qwen.gguf > evidence/input-sha256.txt
+          printf 'BIN=%s\n' "$PWD/$bin" >> "$GITHUB_ENV"
+          printf 'LD_LIBRARY_PATH=%s\n' "$PWD/$(dirname "$bin")" >> "$GITHUB_ENV"
+          lscpu > evidence/cpu.txt
+      - name: Actual Qwen CPU smoke inference (no execution of generated code)
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\n' 'Return only Python source code, no Markdown or explanations. Define reconcile(records, keys). records is a list of dictionaries with key and receipt fields. For every requested key return the receipt of the first matching record, or None when not present. Preserve the input order and do not mutate the inputs. Use only pure data operations. This is a public smoke task, not an unseen evaluation.' > evidence/prompt.txt
+          "$BIN" --version > evidence/runtime-version.txt 2>&1
+          set +e
+          /usr/bin/time -v -o evidence/resources.txt timeout 120 "$BIN" -m "$PWD/runtime/qwen.gguf" -ngl 0 -t 2 -c 2048 --seed 42 -n 512 --temp 0 --no-display-prompt --no-conversation -p "$(cat evidence/prompt.txt)" </dev/null > evidence/raw_output.txt 2> evidence/stderr.txt
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > evidence/exit_code.txt
+          sha256sum evidence/prompt.txt evidence/raw_output.txt evidence/stderr.txt > evidence/output-sha256.txt
+          jq -n --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" --arg head "$GITHUB_SHA" --argjson rc "$rc" '{run_id:$run,run_attempt:$attempt,head_sha:$head,exit_code:$rc,model_process_invocations:1,scope:"public smoke only; not G014 integration or quality acceptance",promotion_allowed:false,merge_allowed:false}' > evidence/report.json
+          test "$rc" = 0
+          test -s evidence/raw_output.txt
+      - name: Upload evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g015-cpu-smoke
+          path: evidence/
+          retention-days: 1
+          if-no-files-found: error
+  oril:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: js775315672-spec/Harness-Ouroboros-MCP
+          ref: 5c5b4a93be07e7dc39f355c1f6bbf2e978dafd50
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Original ORIL Git evidence and fixed DEV tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/g015-oril"
+          ev="$RUNNER_TEMP/g015-oril"
+          git fetch --no-tags origin bfa89dcc28287986e36e5d4f33693e53a8394902
+          git cat-file -t bfa89dcc28287986e36e5d4f33693e53a8394902 | tee "$ev/git-object.txt"
+          git rev-parse HEAD > "$ev/head.txt"
+          sha256sum tests/test_oril_docs.py scripts/oril_docs.py > "$ev/source-sha256.txt"
+          set +e
+          python3 -B -m unittest discover -s tests -p test_oril_docs.py -v > "$ev/oril.log" 2>&1
+          a=$?
+          python3 -B agent/test_cycle_registry.py -v > "$ev/registry.log" 2>&1
+          b=$?
+          set -e
+          cat "$ev/oril.log" "$ev/registry.log"
+          printf 'ORIL=%s\nREGISTRY=%s\n' "$a" "$b" > "$ev/exit_codes.txt"
+          git diff --stat > "$ev/local-diff.txt"
+          test "$a" = 0 && test "$b" = 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: g015-oril-dev
+          path: ${{ runner.temp }}/g015-oril/
+          retention-days: 1
+          if-no-files-found: error
