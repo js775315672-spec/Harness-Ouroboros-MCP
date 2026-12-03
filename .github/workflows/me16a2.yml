@@ -1,7 +1,7 @@
 name: OFC ME16A2 host-separated actual Qwen and regression
 on:
   push:
-    branches: [dev/ofc-me16a2-isolated-model-20261203]
+    branches: [dev/ofc-me16a2-isolated-r2-20261203]
 permissions:
   contents: read
   attestations: read
@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack exact ME12 candidate
         run: |
-          printf '%s  ME16A2_CI_SOURCE.zip\n' 80ace352eb9579d5a797c6e6bb8883c52ce5d01a592fa5a4b7ce4e605dce67bf | sha256sum -c -
+          printf '%s  ME16A2_CI_SOURCE_r2.zip\n' e9f4071c78115f43edadeddbc158b37df996d243b23d65e5c3edf4bff2f7e8c7 | sha256sum -c -
           mkdir source
-          unzip -q ME16A2_CI_SOURCE.zip -d source
+          unzip -q ME16A2_CI_SOURCE_r2.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Verified upstream CPU runtime and public GGUF
         shell: bash
@@ -75,7 +75,7 @@ jobs:
             sudo /usr/bin/python3 - "$RUNNER_TEMP/me16a2-control" "$PWD/evidence/integration" <<'PY'
           import pathlib,sys,shutil
           root=pathlib.Path(sys.argv[1]);dest=pathlib.Path(sys.argv[2])
-          allowed={'ISOLATION_PROBE.json','PILOT_REPORT.json','BUDGET_ROWS.json','context.json','config.json','result.json','candidate.py','raw_output.txt','stderr.txt','terminal.json','container_claim.json','container_terminal.json','oracle_container.json','prompt.txt','process.json','candidate.txt'}
+          allowed={'ISOLATION_PROBE.json','ISOLATION_PROBE_DIAGNOSTIC.json','PILOT_REPORT.json','BUDGET_ROWS.json','context.json','config.json','result.json','candidate.py','raw_output.txt','stderr.txt','terminal.json','container_claim.json','container_terminal.json','oracle_container.json','prompt.txt','process.json','candidate.txt'}
           for p in root.rglob('*'):
               rel=p.relative_to(root)
               if 'private' not in rel.parts and p.is_file() and not p.is_symlink() and p.name in allowed:
@@ -100,9 +100,9 @@ jobs:
           persist-credentials: false
       - name: Verify exact ME16 source
         run: |
-          printf '%s  ME16A2_CI_SOURCE.zip\n' 80ace352eb9579d5a797c6e6bb8883c52ce5d01a592fa5a4b7ce4e605dce67bf | sha256sum -c -
+          printf '%s  ME16A2_CI_SOURCE_r2.zip\n' e9f4071c78115f43edadeddbc158b37df996d243b23d65e5c3edf4bff2f7e8c7 | sha256sum -c -
           mkdir source
-          unzip -q ME16A2_CI_SOURCE.zip -d source
+          unzip -q ME16A2_CI_SOURCE_r2.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Recover original public ORIL history and read-only baseline documents
         shell: bash
