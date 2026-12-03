@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "mode": "SHADOW_ONLY",
+  "roles": {
+    "Ouroboros": null,
+    "Fenrir": null,
+    "Cerberus": null
+  },
+  "baseline_preserved": true,
+  "max_calls": 3,
+  "max_tokens": 1536,
+  "max_wall_sec": 360,
+  "max_parallel": 1,
+  "threads": 2,
+  "context": 2048,
+  "minimum_free_mib": 1024,
+  "weights": {
+    "task_success": 25,
+    "code_accuracy": 20,
+    "defect_detection": 20,
+    "reasoning": 15,
+    "speed": 10,
+    "resource_efficiency": 10
+  },
+  "required_gates": [
+    "full_regression",
+    "long_120_real_cycles",
+    "false_approval_zero",
+    "independent_data",
+    "rollback",
+    "real_inference",
+    "independent_receipt",
+    "user_approval"
+  ],
+  "production_auto_switch": false
+}

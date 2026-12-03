@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "models": [
+    {
+      "id": "q25-05",
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+      "revision": "6dd44a1fb35d11b5d1b28902876ce3cc9e882d0e",
+      "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+      "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+      "ram_mib": 1536,
+      "tier": 0,
+      "ram_kind": "conservative planning cap, not measured",
+      "license": "baseline license review pending",
+      "status": "CANDIDATE",
+      "operational_eligible": false
+    },
+    {
+      "id": "q25-15",
+      "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+      "revision": "dd26da440ef0330c47919d1ecae0966d24022222",
+      "file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "ram_mib": 3072,
+      "tier": 1,
+      "ram_kind": "conservative planning cap, not measured",
+      "license": "baseline license review pending",
+      "status": "CANDIDATE",
+      "operational_eligible": false
+    },
+    {
+      "id": "q25-3",
+      "repo": "Qwen/Qwen2.5-3B-Instruct-GGUF",
+      "revision": "cc1e68eea5f05f88f41a6de1fc73110178f23715",
+      "file": "qwen2.5-3b-instruct-q4_k_m.gguf",
+      "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+      "ram_mib": 5120,
+      "tier": 2,
+      "ram_kind": "conservative planning cap, not measured",
+      "license": "baseline license review pending",
+      "status": "CANDIDATE",
+      "operational_eligible": false
+    },
+    {
+      "id": "q35-08",
+      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "revision": "ed4bdcdbcce9f095bb49e8759176c64e45fa294b",
+      "file": "Qwen3.5-0.8B-Q4_K_M.gguf",
+      "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "ram_mib": 2048,
+      "tier": 0,
+      "ram_kind": "conservative planning cap, not measured",
+      "license": "apache-2.0",
+      "status": "CANDIDATE",
+      "operational_eligible": false
+    },
+    {
+      "id": "q35-2",
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "revision": "802854bfd388ed92748de119df31327962811548",
+      "file": "Qwen3.5-2B-Q4_K_M.gguf",
+      "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+      "ram_mib": 4096,
+      "tier": 1,
+      "ram_kind": "conservative planning cap, not measured",
+      "license": "apache-2.0",
+      "status": "CANDIDATE",
+      "operational_eligible": false
+    },
+    {
+      "id": "q35-4",
+      "repo": "unsloth/Qwen3.5-4B-GGUF",
+      "revision": "720bb031aae5488eae5d6a78768e6d826662b2ae",
+      "file": "Qwen3.5-4B-Q4_K_M.gguf",
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "ram_mib": 6144,
+      "tier": 2,
+      "ram_kind": "conservative planning cap, not measured",
+      "license": "apache-2.0",
+      "status": "CANDIDATE",
+      "operational_eligible": false
+    },
+    {
+      "id": "q35-9",
+      "repo": "unsloth/Qwen3.5-9B-GGUF",
+      "revision": "99a1b2185534379e6e8b5ec869da25d3e7b3f73c",
+      "file": "Qwen3.5-9B-Q4_K_M.gguf",
+      "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "ram_mib": 10240,
+      "tier": 3,
+      "ram_kind": "conservative planning cap, not measured",
+      "license": "apache-2.0",
+      "status": "CANDIDATE",
+      "operational_eligible": false
+    }
+  ],
+  "selected_model": null,
+  "production_changed": false,
+  "discovery": "Manual pinned-source review only; no automatic install"
+}

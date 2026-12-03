@@ -1,2 +1,2 @@
-# G018 one-shot public model comparison and regression
-Public pilot only. Never merge. No production keys, private evaluation data, original ledgers or schedules.
+# Model evolution v1 shadow candidate
+Public synthetic pilot only. Never merge. No production keys, private data, ledgers or schedules.
