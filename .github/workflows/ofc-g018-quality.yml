@@ -1,31 +1,51 @@
-name: OFC G016 integrated CPU and full regression
+name: OFC G018 three-model public pilot and full regression
 on:
   push:
-    branches: [dev/ofc-g016-integrated-20261203]
+    branches: [dev/ofc-g018-quality-20261203]
 permissions:
   contents: read
   attestations: read
+  actions: read
 concurrency:
-  group: ofc-g016-one-shot
+  group: ofc-g018-one-shot
   cancel-in-progress: false
 jobs:
   integrated:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - model: "0.5B"
+            slug: "0.5b"
+            rev: "6dd44a1fb35d11b5d1b28902876ce3cc9e882d0e"
+            sha: "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+          - model: "1.5B"
+            slug: "1.5b"
+            rev: "dd26da440ef0330c47919d1ecae0966d24022222"
+            sha: "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+          - model: "3B"
+            slug: "3b"
+            rev: "cc1e68eea5f05f88f41a6de1fc73110178f23715"
+            sha: "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
     env:
       GH_TOKEN: ${{ github.token }}
-      MODEL_SHA: 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
-      MODEL_REV: 6dd44a1fb35d11b5d1b28902876ce3cc9e882d0e
+      MODEL_NAME: ${{ matrix.model }}
+      MODEL_SLUG: ${{ matrix.slug }}
+      MODEL_SHA: ${{ matrix.sha }}
+      MODEL_REV: ${{ matrix.rev }}
       LLAMA_RELEASE: b12868
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify and unpack exact G014-derived candidate
+      - name: Verify and unpack exact G017-derived candidate
         run: |
-          printf '%s  G016_CI_SOURCE.zip\n' 59dd6bd1cf2310151e4f8ac5a777e40da78cfc3cf027d9f449e93c861652784a | sha256sum -c -
+          printf '%s  G018_CI_SOURCE.zip\n' cc3880e5761b41cddcf3a05d22612afc1b5c787b74038a6497ced234f5fcdd19 | sha256sum -c -
           mkdir source
-          unzip -q G016_CI_SOURCE.zip -d source
+          unzip -q G018_CI_SOURCE.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Verified upstream CPU runtime and public GGUF
         shell: bash
@@ -40,9 +60,11 @@ jobs:
           printf '%s  %s\n' "$digest" "runtime/$asset" | sha256sum -c -
           gh attestation verify "runtime/$asset" --repo ggml-org/llama.cpp --signer-workflow ggml-org/llama.cpp/.github/workflows/release-publish.yml --format json > evidence/runtime-attestation.json
           tar -xzf "runtime/$asset" -C runtime
-          curl --fail --location --retry 2 --max-time 240 --output runtime/qwen.gguf "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/$MODEL_REV/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+          curl --fail --location --retry 2 --max-time 240 --output runtime/qwen.gguf "https://huggingface.co/Qwen/Qwen2.5-${MODEL_NAME}-Instruct-GGUF/resolve/$MODEL_REV/qwen2.5-$MODEL_SLUG-instruct-q4_k_m.gguf"
           printf '%s  runtime/qwen.gguf\n' "$MODEL_SHA" | sha256sum -c -
-          test "$(stat -c %s runtime/qwen.gguf)" = 491400032
+          stat -c %s runtime/qwen.gguf > evidence/model-size.txt
+          printf '%s\n' "$MODEL_REV" > evidence/model-revision.txt
+          jq -n --arg name "$MODEL_NAME" --arg sha "$MODEL_SHA" '[{name:$name,gguf:"/runtime/qwen.gguf",gguf_sha256:$sha}]' > runtime/models.json
           bin=$(find runtime -type f -name llama-cli -print -quit)
           test -n "$bin"
           printf '%s  %s\n' debf88540bae48931a5ce972b2ccca266214be36884771caf18130af8cb1509f "$bin" | sha256sum -c -
@@ -52,18 +74,26 @@ jobs:
           lscpu > evidence/cpu.txt
       - name: Build isolated CPU environment
         run: |
-          docker build --tag ofc-g016-sandbox - <<'EOF'
+          docker build --tag ofc-g018-sandbox - <<'EOF'
           FROM ubuntu:24.04
-          RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-cryptography libgomp1 libstdc++6 libcurl4t64 && rm -rf /var/lib/apt/lists/*
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 python3-cryptography libgomp1 libstdc++6 libcurl4t64 && rm -rf /var/lib/apt/lists/*
           EOF
           mkdir -p evidence/integration
           chmod 777 evidence/integration
-      - name: Actual integrated runner in network-disabled sandbox
+      - name: Run Gemini A-E comparison and bounded integration in isolated sandbox
+        shell: bash
         run: |
-          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --pids-limit 128 --memory 3g --cpus 2 --tmpfs /tmp:rw,nosuid,nodev,size=128m \
+          set -euo pipefail
+          jobid=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --paginate | jq -er --arg name "integrated ($MODEL_NAME, $MODEL_SLUG, $MODEL_REV, $MODEL_SHA)" '.jobs[] | select(.name==$name) | .id' | head -1) || true
+          # Match the unique matrix entry by the public model name, never use a synthetic numeric ID.
+          if [ -z "$jobid" ]; then
+            jobid=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" | jq -er --arg model "$MODEL_NAME" '[.jobs[]|select(.name|startswith("integrated ("+$model+","))]|if length==1 then .[0].id else error("ambiguous matrix job") end')
+          fi
+          test -n "$jobid"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --pids-limit 128 --memory 5g --cpus 2 --tmpfs /tmp:rw,nosuid,nodev,size=128m \
             -e LD_LIBRARY_PATH=/runtime/llama-b12868 -e PYTHONDONTWRITEBYTECODE=1 \
-            -e RUN_REPO="$GITHUB_REPOSITORY" -e RUN_ID="$GITHUB_RUN_ID" -e RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" -e RUN_JOB="$GITHUB_JOB" -e RUN_SHA="$GITHUB_SHA" \
-            -v "$PWD/source:/work/source:ro" -v "$PWD/g016_integrated.py:/work/g016_integrated.py:ro" -v "$PWD/runtime:/runtime:ro" -v "$PWD/evidence/integration:/out:rw" ofc-g016-sandbox python3 -B /work/g016_integrated.py
+            -e RUN_REPO="$GITHUB_REPOSITORY_ID" -e RUN_ID="$GITHUB_RUN_ID" -e RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" -e RUN_JOB="$jobid" -e RUN_SHA="$GITHUB_SHA" -e MODEL_NAME -e MODEL_SHA \
+            -v "$PWD/source:/work/source:ro" -v "$PWD/g018_pilot.py:/work/g018_pilot.py:ro" -v "$PWD/runtime:/runtime:ro" -v "$PWD/evidence/integration:/out:rw" ofc-g018-sandbox python3 -B /work/g018_pilot.py
       - name: Make isolated evidence readable for artifact upload
         if: always()
         run: |
@@ -74,7 +104,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: g016-integrated-evidence
+          name: g018-integrated-${{ matrix.slug }}
           path: evidence/
           retention-days: 1
           if-no-files-found: error
@@ -85,11 +115,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify and unpack exact G014-derived candidate
+      - name: Verify and unpack exact G017-derived candidate
         run: |
-          printf '%s  G016_CI_SOURCE.zip\n' 59dd6bd1cf2310151e4f8ac5a777e40da78cfc3cf027d9f449e93c861652784a | sha256sum -c -
+          printf '%s  G018_CI_SOURCE.zip\n' cc3880e5761b41cddcf3a05d22612afc1b5c787b74038a6497ced234f5fcdd19 | sha256sum -c -
           mkdir source
-          unzip -q G016_CI_SOURCE.zip -d source
+          unzip -q G018_CI_SOURCE.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Recover original public ORIL history and read-only baseline documents
         shell: bash
@@ -114,14 +144,14 @@ jobs:
               p=pathlib.Path(n);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
           print("ORIL public inputs",len(inputs))
           PY
-      - name: Run complete 125-test candidate regression
+      - name: Run complete 128-test candidate regression
         run: |
           python3 -c 'import cryptography, jsonschema' || python3 -m pip install --user cryptography==44.0.3 jsonschema==4.25.1
-          python3 -B g016_regression.py source regression-evidence
+          python3 -B g018_regression.py source regression-evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: g016-full-regression
+          name: g018-full-regression
           path: regression-evidence/
           retention-days: 1
           if-no-files-found: error
