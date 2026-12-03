@@ -1,7 +1,7 @@
 name: OFC ME16A2 host-separated actual Qwen and regression
 on:
   push:
-    branches: [dev/ofc-me16a2-isolated-r2-20261203]
+    branches: [dev/ofc-me16a2-isolated-r3-20261203]
 permissions:
   contents: read
   attestations: read
@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack exact ME12 candidate
         run: |
-          printf '%s  ME16A2_CI_SOURCE_r2.zip\n' e9f4071c78115f43edadeddbc158b37df996d243b23d65e5c3edf4bff2f7e8c7 | sha256sum -c -
+          printf '%s  ME16A2_CI_SOURCE_r3.zip\n' 9e689c411734f83df128ee324c6d143af74567626c4dd5d7033d53a41fbe6ea0 | sha256sum -c -
           mkdir source
-          unzip -q ME16A2_CI_SOURCE_r2.zip -d source
+          unzip -q ME16A2_CI_SOURCE_r3.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Verified upstream CPU runtime and public GGUF
         shell: bash
@@ -100,9 +100,9 @@ jobs:
           persist-credentials: false
       - name: Verify exact ME16 source
         run: |
-          printf '%s  ME16A2_CI_SOURCE_r2.zip\n' e9f4071c78115f43edadeddbc158b37df996d243b23d65e5c3edf4bff2f7e8c7 | sha256sum -c -
+          printf '%s  ME16A2_CI_SOURCE_r3.zip\n' 9e689c411734f83df128ee324c6d143af74567626c4dd5d7033d53a41fbe6ea0 | sha256sum -c -
           mkdir source
-          unzip -q ME16A2_CI_SOURCE_r2.zip -d source
+          unzip -q ME16A2_CI_SOURCE_r3.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Recover original public ORIL history and read-only baseline documents
         shell: bash
