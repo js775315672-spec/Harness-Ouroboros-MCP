@@ -27,6 +27,7 @@ jobs:
           gh release download "$LLAMA_RELEASE" --repo ggml-org/llama.cpp --pattern "$asset" --dir runtime
           gh api "repos/ggml-org/llama.cpp/releases/tags/$LLAMA_RELEASE" > evidence/release.json
           digest=$(jq -er --arg asset "$asset" '.assets[]|select(.name==$asset)|.digest|select(startswith("sha256:"))|split(":")[1]' evidence/release.json)
+          test "$digest" = 9b9c9b99fa5b68ee36da8eaac1e1d7ab1c5969e295fd579e3f7a0d8a1e1f9d59
           printf '%s  %s\n' "$digest" "runtime/$asset" | sha256sum -c -
           gh attestation verify "runtime/$asset" --repo ggml-org/llama.cpp --signer-workflow ggml-org/llama.cpp/.github/workflows/release-publish.yml --format json > evidence/runtime-attestation.json
           tar -xzf "runtime/$asset" -C runtime
@@ -35,6 +36,7 @@ jobs:
           test "$(stat -c %s runtime/qwen.gguf)" = 491400032
           bin=$(find runtime -type f -name llama-cli -print -quit)
           test -n "$bin"
+          printf '%s  %s\n' debf88540bae48931a5ce972b2ccca266214be36884771caf18130af8cb1509f "$bin" | sha256sum -c -
           sha256sum "$bin" "runtime/$asset" runtime/qwen.gguf > evidence/input-sha256.txt
           printf 'BIN=%s\n' "$PWD/$bin" >> "$GITHUB_ENV"
           printf 'LD_LIBRARY_PATH=%s\n' "$PWD/$(dirname "$bin")" >> "$GITHUB_ENV"
@@ -45,8 +47,9 @@ jobs:
           set -euo pipefail
           printf '%s\n' 'Return only Python source code, no Markdown or explanations. Define reconcile(records, keys). records is a list of dictionaries with key and receipt fields. For every requested key return the receipt of the first matching record, or None when not present. Preserve the input order and do not mutate the inputs. Use only pure data operations. This is a public smoke task, not an unseen evaluation.' > evidence/prompt.txt
           "$BIN" --version > evidence/runtime-version.txt 2>&1
+          "$BIN" --help > evidence/runtime-help.txt 2>&1
           set +e
-          /usr/bin/time -v -o evidence/resources.txt timeout 120 "$BIN" -m "$PWD/runtime/qwen.gguf" -ngl 0 -t 2 -c 2048 --seed 42 -n 512 --temp 0 --no-display-prompt --no-conversation -p "$(cat evidence/prompt.txt)" </dev/null > evidence/raw_output.txt 2> evidence/stderr.txt
+          /usr/bin/time -v -o evidence/resources.txt timeout 120 "$BIN" -m "$PWD/runtime/qwen.gguf" -ngl 0 -t 2 -c 2048 --seed 42 -n 512 --temp 0 --no-display-prompt --single-turn --simple-io -p "$(cat evidence/prompt.txt)" </dev/null > evidence/raw_output.txt 2> evidence/stderr.txt
           rc=$?
           set -e
           printf '%s\n' "$rc" > evidence/exit_code.txt
