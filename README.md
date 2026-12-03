@@ -1,2 +1,2 @@
-# ME16 isolated fail-closed guard candidate
-Never merge. No model execution. Independent supervisor settlement unavailable. Preserve all old test expectations and failures.
+# ME16A isolated supervisor candidate
+Never merge. Actual trusted fixture subprocesses, not AI inference. No production keys, private evaluation, ledgers or schedules. Existing failures preserved.

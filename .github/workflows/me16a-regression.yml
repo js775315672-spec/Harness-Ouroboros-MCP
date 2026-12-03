@@ -1,11 +1,11 @@
-name: OFC ME16 G024 fail-closed regression
+name: OFC ME16A actual process supervisor regression
 on:
   push:
-    branches: [dev/ofc-me16-g024-guarded-20261203]
+    branches: [dev/ofc-me16a-supervisor-20261203]
 permissions:
   contents: read
 concurrency:
-  group: ofc-me16-regression
+  group: ofc-me16a-regression
   cancel-in-progress: false
 jobs:
   regression:
@@ -17,9 +17,9 @@ jobs:
           persist-credentials: false
       - name: Verify exact ME16 source
         run: |
-          printf '%s  ME16_CI_SOURCE.zip\n' e7429c91f8bb527fba3d608721e5de3b1d498f795f6d31df599a1db0a27c2d31 | sha256sum -c -
+          printf '%s  ME16A_CI_SOURCE.zip\n' 83db6137e363c53ebcb3438371186273f1a810beb8c8f60683364f2a686753f7 | sha256sum -c -
           mkdir source
-          unzip -q ME16_CI_SOURCE.zip -d source
+          unzip -q ME16A_CI_SOURCE.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Recover original public ORIL history and read-only baseline documents
         shell: bash
@@ -44,14 +44,14 @@ jobs:
               p=pathlib.Path(n);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
           print("ORIL public inputs",len(inputs))
           PY
-      - name: Run complete 172-test candidate regression
+      - name: Run complete 184-test candidate regression
         run: |
           python3 -c 'import cryptography, jsonschema' || python3 -m pip install --user cryptography==44.0.3 jsonschema==4.25.1
-          python3 -B me16_regression.py source regression-evidence
+          python3 -B me16a_regression.py source regression-evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: me16-regression
+          name: me16a-regression
           path: regression-evidence/
           retention-days: 1
           if-no-files-found: error
