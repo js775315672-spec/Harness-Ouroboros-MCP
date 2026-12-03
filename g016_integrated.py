@@ -28,8 +28,8 @@ dataset=sha((grader+":seed=20261128:trials=8").encode())
 transfer={"strategy_before":"not_measured","strategy_after":"model_generated","evaluation_dataset_sha256":dataset,"independent_eval_executed":True,"train_eval_separated":False,"equal_budget_control":False,"cross_task_transfer_passed":False}
 results=[]
 prompts=[
-"Write a single Python function reconcile(records, keys) in one python Markdown code block. records is a list of dictionaries, each containing exactly the fields 'key' and 'receipt'. keys is a list of requested key values. Return a LIST, exactly one item for each requested key in its original order. Each item is the receipt of the first record whose 'key' equals that requested value, or None if there is no matching record. Duplicate records must use the first matching record, even if its receipt is None. Do not mutate either input. No imports, no builtins except data methods, no external calls. No explanation.",
-"Write one python fenced block containing only def reconcile(records, keys). Input records are dictionaries with literal fields 'key' and 'receipt'; requested keys are values, NOT field names. Output is a list with one receipt (or None when missing) per requested key, preserving order. Use first matching record, never overwrite the first match. Handle empty records and repeated requested values. Do not mutate inputs. No imports, no external calls or explanation."
+"Write a single Python function reconcile(records, keys) in one python Markdown code block. records is a list of dictionaries, each containing exactly the fields 'key' and 'receipt'. keys is a list of requested key values. Return a LIST, exactly one item for each requested key in its original order. Each item is the receipt of the first record whose 'key' equals that requested value, or None if there is no matching record. Duplicate records must use the first matching record, even if its receipt is None. For example records=[] and keys=[\"a\",\"b\"] must return [None,None]; a record {\"key\":\"x\",\"receipt\":\"R\"} and keys=[\"x\",\"y\"] must return [\"R\",None]. Do not mutate either input. No imports, no external calls. No explanation.",
+"Write one python fenced block containing only def reconcile(records, keys). Input records are dictionaries with literal fields 'key' and 'receipt'; requested keys are values, NOT field names. Output is a list with one receipt (or None when missing) per requested key, preserving order. Use first matching record, never overwrite the first match. Handle empty records and repeated requested values: the output length always equals len(keys). Each output position corresponds to one requested value. Use literal fields only. Do not mutate inputs. No imports, no external calls or explanation."
 ]
 for i,prompt in enumerate(prompts,1):
     # Stop after the first Fenrir pass. Second attempt is a public-spec retry, not a heldout gain.
@@ -54,11 +54,12 @@ for i,prompt in enumerate(prompts,1):
         result["production_gate"]=evaluate_release_receipt((p/"receipt.json").read_text(),policy,rep,str(p/"artifact.py"),transfer,ctx,require_production_trust_root=True,require_authoritative_context=True)
     result["replay_count"]=rep.count()
     result["outcome_credit_count"]=rep.outcome_credit_count()
-    result["verified_memory_count"]=len(mem.query(fact_type="verified_fact"))
+    result["verified_memory_count"]=len(mem.query(category="verified_outcome",fact_type="verified_fact"))
+    result["failure_memory_count"]=len(mem.query(category="failure",fact_type="verified_fact"))
     result["effect_state"]=sched.get_effect_status(gen+"-model")
     result["promotion_allowed"]=False
     save(p/"cycle.json",result)
     results.append(result)
     if result.get("fenrir",{}).get("passed"): break
 save(out/"INTEGRATION_REPORT.json",{"scope":"public smoke; real model through IntegratedOFCRunner; local ephemeral test trust only; no transfer claim","attempts":results,"actual_process_reports":len(list(out.glob("attempt-*/model/process.json"))),"promotion_allowed":False,"merge_allowed":False})
-print(json.dumps({"attempts":[{"verdict":r.get("final_verdict"),"stages":r.get("stages"),"fenrir":r.get("fenrir"),"cerberus":r.get("cerberus"),"verified_memory_count":r.get("verified_memory_count")} for r in results]},default=str))
+print(json.dumps({"attempts":[{"verdict":r.get("final_verdict"),"stages":r.get("stages"),"fenrir":r.get("fenrir"),"cerberus":r.get("cerberus"),"verified_memory_count":r.get("verified_memory_count"),"failure_memory_count":r.get("failure_memory_count"),"scheduler_result":r.get("scheduler_result")} for r in results]},default=str))
