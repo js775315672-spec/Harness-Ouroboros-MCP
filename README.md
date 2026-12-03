@@ -1,2 +1,2 @@
-# ME14 G022 isolated guarded regression
-Never merge. Stage 2 blocked pending execution binding, unresolved INTENT and Fencing-CAS race. No model run or production credentials.
+# ME16 isolated fail-closed guard candidate
+Never merge. No model execution. Independent supervisor settlement unavailable. Preserve all old test expectations and failures.

@@ -13,6 +13,9 @@ add("legacy_n002_scheduler",root,["tests/test_n002_scheduler.py","-v"],str(o))
 add("n003_independent",root,["tests/test_n003_independent.py",str(root),"-v"])
 for name in ("n004_independent","n006_independent","n008_independent","n010_context_binding","n013_effect_reconciliation"):
     add(name,root,["tests/test_"+name+".py","-v"],str(root/"tests"))
+add("router",root,["test_router.py","-v"],str(root/"src"))
+for n in ("me11_integration","me12_guards","me13_safety_and_routing","me14_guards","me15_durable_safety","me16_guards"):
+    add(n,root,["tests/test_"+n+".py","-v"],str(root/"src"))
 results={}
 for name,cwd,args,pp in suites:
     t=time.monotonic()
@@ -31,7 +34,7 @@ for name,cwd,args,pp in suites:
     passed=n-failures-errors-skipped if ran and (rc==0 or failures or errors) else 0
     results[name]={"rc":rc,"ran":n,"passed":passed,"failures":failures,"errors":errors,"skipped":skipped,"wall_sec":round(time.monotonic()-t,3)}
     print(name,results[name],flush=True)
-report={"suites":results,"expected_tests":128,"totals":{k:sum(x[k] for x in results.values()) for k in ("ran","passed","failures","errors","skipped")},"known_contract_failures_are_not_waived":True}
+report={"suites":results,"expected_tests":172,"totals":{k:sum(x[k] for x in results.values()) for k in ("ran","passed","failures","errors","skipped")},"known_contract_failures_are_not_waived":True}
 (out/"TEST_REPORT.json").write_text(json.dumps(report,indent=2))
 print(json.dumps(report))
-sys.exit(0 if report["totals"]["ran"]==128 and all(r["rc"]==0 for r in results.values()) else 1)
+sys.exit(0 if report["totals"]["ran"]==172 and all(r["rc"]==0 for r in results.values()) else 1)

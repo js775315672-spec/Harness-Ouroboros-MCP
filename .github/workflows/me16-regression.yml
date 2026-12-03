@@ -1,11 +1,11 @@
-name: OFC ME14 G022 guarded regression
+name: OFC ME16 G024 fail-closed regression
 on:
   push:
-    branches: [dev/ofc-me14-g022-regression-20261203]
+    branches: [dev/ofc-me16-g024-guarded-20261203]
 permissions:
   contents: read
 concurrency:
-  group: ofc-me14-regression
+  group: ofc-me16-regression
   cancel-in-progress: false
 jobs:
   regression:
@@ -15,11 +15,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify and unpack exact ME12 candidate
+      - name: Verify exact ME16 source
         run: |
-          printf '%s  ME14_CI_SOURCE.zip\n' 1cfdb2e607faf3ceaac602005f4c07aac72d79a5c138325f5235d75ef60fd3c2 | sha256sum -c -
+          printf '%s  ME16_CI_SOURCE.zip\n' e7429c91f8bb527fba3d608721e5de3b1d498f795f6d31df599a1db0a27c2d31 | sha256sum -c -
           mkdir source
-          unzip -q ME14_CI_SOURCE.zip -d source
+          unzip -q ME16_CI_SOURCE.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Recover original public ORIL history and read-only baseline documents
         shell: bash
@@ -44,23 +44,14 @@ jobs:
               p=pathlib.Path(n);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
           print("ORIL public inputs",len(inputs))
           PY
-      - name: Router and integration guards
-        run: |
-          mkdir -p regression-evidence
-          PYTHONPATH=source/src python3 -B -W error::ResourceWarning source/test_router.py > regression-evidence/router.log 2>&1
-          python3 -B -W error::ResourceWarning source/tests/test_me11_integration.py > regression-evidence/me11.log 2>&1
-          python3 -B -W error::ResourceWarning source/tests/test_me12_guards.py > regression-evidence/me12.log 2>&1
-          python3 -B -W error::ResourceWarning source/tests/test_me13_safety_and_routing.py > regression-evidence/me13.log 2>&1
-          python3 -B -W error::ResourceWarning source/tests/test_me14_guards.py > regression-evidence/me14.log 2>&1
-          cat regression-evidence/router.log regression-evidence/me11.log regression-evidence/me12.log regression-evidence/me13.log regression-evidence/me14.log
-      - name: Run complete 128-test candidate regression
+      - name: Run complete 172-test candidate regression
         run: |
           python3 -c 'import cryptography, jsonschema' || python3 -m pip install --user cryptography==44.0.3 jsonschema==4.25.1
-          python3 -B g018_regression.py source regression-evidence
+          python3 -B me16_regression.py source regression-evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: me14-regression
+          name: me16-regression
           path: regression-evidence/
           retention-days: 1
           if-no-files-found: error
