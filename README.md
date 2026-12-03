@@ -1,2 +1,2 @@
-# G018 one-shot public model comparison and regression
-Public pilot only. Never merge. No production keys, private evaluation data, original ledgers or schedules.
+# ME12 isolated public stability pilot
+Never merge. No production credentials, private evaluation data, operational ledger or schedules. Public reconcile only; not independent generalization.
