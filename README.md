@@ -1,2 +1,2 @@
-# ME12 isolated public stability pilot
-Never merge. No production credentials, private evaluation data, operational ledger or schedules. Public reconcile only; not independent generalization.
+# ME14 G022 isolated guarded regression
+Never merge. Stage 2 blocked pending execution binding, unresolved INTENT and Fencing-CAS race. No model run or production credentials.
