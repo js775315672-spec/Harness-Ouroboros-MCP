@@ -28,7 +28,7 @@ jobs:
           gh api "repos/ggml-org/llama.cpp/releases/tags/$LLAMA_RELEASE" > evidence/release.json
           digest=$(jq -er --arg asset "$asset" '.assets[]|select(.name==$asset)|.digest|select(startswith("sha256:"))|split(":")[1]' evidence/release.json)
           printf '%s  %s\n' "$digest" "runtime/$asset" | sha256sum -c -
-          gh attestation verify "runtime/$asset" --repo ggml-org/llama.cpp --signer-workflow ggml-org/llama.cpp/.github/workflows/release.yml --format json > evidence/runtime-attestation.json
+          gh attestation verify "runtime/$asset" --repo ggml-org/llama.cpp --signer-workflow ggml-org/llama.cpp/.github/workflows/release-publish.yml --format json > evidence/runtime-attestation.json
           tar -xzf "runtime/$asset" -C runtime
           curl --fail --location --retry 2 --max-time 240 --output runtime/qwen.gguf "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/$MODEL_REV/qwen2.5-0.5b-instruct-q4_k_m.gguf"
           printf '%s  runtime/qwen.gguf\n' "$MODEL_SHA" | sha256sum -c -
