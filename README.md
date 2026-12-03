@@ -1,3 +1,2 @@
-# G015 isolated one-shot execution branch
-
-Only the public CPU smoke and historical DEV/ORIL verification workflow is present. Never merge this branch. No production ledger, schedule, secret or private Drive payload is included.
+# G016 isolated CPU integration / regression
+Public synthetic pilot only. Never merge. No production keys, ledgers, schedules or private evaluation material.

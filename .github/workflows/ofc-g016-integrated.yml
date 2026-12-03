@@ -1,0 +1,117 @@
+name: OFC G016 integrated CPU and full regression
+on:
+  push:
+    branches: [dev/ofc-g016-integrated-20261203]
+permissions:
+  contents: read
+  attestations: read
+concurrency:
+  group: ofc-g016-one-shot
+  cancel-in-progress: false
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODEL_SHA: 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
+      MODEL_REV: 6dd44a1fb35d11b5d1b28902876ce3cc9e882d0e
+      LLAMA_RELEASE: b12868
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify and unpack exact G014-derived candidate
+        run: |
+          printf '%s  G016_CI_SOURCE.zip\n' 59dd6bd1cf2310151e4f8ac5a777e40da78cfc3cf027d9f449e93c861652784a | sha256sum -c -
+          mkdir source
+          unzip -q G016_CI_SOURCE.zip -d source
+          python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
+      - name: Verified upstream CPU runtime and public GGUF
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence runtime
+          asset=llama-${LLAMA_RELEASE}-bin-ubuntu-x64.tar.gz
+          gh release download "$LLAMA_RELEASE" --repo ggml-org/llama.cpp --pattern "$asset" --dir runtime
+          gh api "repos/ggml-org/llama.cpp/releases/tags/$LLAMA_RELEASE" > evidence/release.json
+          digest=$(jq -er --arg asset "$asset" '.assets[]|select(.name==$asset)|.digest|select(startswith("sha256:"))|split(":")[1]' evidence/release.json)
+          test "$digest" = 9b9c9b99fa5b68ee36da8eaac1e1d7ab1c5969e295fd579e3f7a0d8a1e1f9d59
+          printf '%s  %s\n' "$digest" "runtime/$asset" | sha256sum -c -
+          gh attestation verify "runtime/$asset" --repo ggml-org/llama.cpp --signer-workflow ggml-org/llama.cpp/.github/workflows/release-publish.yml --format json > evidence/runtime-attestation.json
+          tar -xzf "runtime/$asset" -C runtime
+          curl --fail --location --retry 2 --max-time 240 --output runtime/qwen.gguf "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/$MODEL_REV/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+          printf '%s  runtime/qwen.gguf\n' "$MODEL_SHA" | sha256sum -c -
+          test "$(stat -c %s runtime/qwen.gguf)" = 491400032
+          bin=$(find runtime -type f -name llama-cli -print -quit)
+          test -n "$bin"
+          printf '%s  %s\n' debf88540bae48931a5ce972b2ccca266214be36884771caf18130af8cb1509f "$bin" | sha256sum -c -
+          sha256sum "$bin" "runtime/$asset" runtime/qwen.gguf > evidence/input-sha256.txt
+          printf 'BIN=%s\n' "$PWD/$bin" >> "$GITHUB_ENV"
+          printf 'LD_LIBRARY_PATH=%s\n' "$PWD/$(dirname "$bin")" >> "$GITHUB_ENV"
+          lscpu > evidence/cpu.txt
+      - name: Build isolated CPU environment
+        run: |
+          docker build --tag ofc-g016-sandbox - <<'EOF'
+          FROM ubuntu:24.04
+          RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-cryptography libgomp1 libstdc++6 libcurl4t64 && rm -rf /var/lib/apt/lists/*
+          EOF
+          mkdir -p evidence/integration
+          chmod 777 evidence/integration
+      - name: Actual integrated runner in network-disabled sandbox
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --pids-limit 128 --memory 3g --cpus 2 --tmpfs /tmp:rw,nosuid,nodev,size=128m \
+            -e LD_LIBRARY_PATH=/runtime/llama-b12868 -e PYTHONDONTWRITEBYTECODE=1 \
+            -e RUN_REPO="$GITHUB_REPOSITORY" -e RUN_ID="$GITHUB_RUN_ID" -e RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" -e RUN_JOB="$GITHUB_JOB" -e RUN_SHA="$GITHUB_SHA" \
+            -v "$PWD/source:/work/source:ro" -v "$PWD/g016_integrated.py:/work/g016_integrated.py:ro" -v "$PWD/runtime:/runtime:ro" -v "$PWD/evidence/integration:/out:rw" ofc-g016-sandbox python3 -B /work/g016_integrated.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: g016-integrated-evidence
+          path: evidence/
+          retention-days: 1
+          if-no-files-found: error
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify and unpack exact G014-derived candidate
+        run: |
+          printf '%s  G016_CI_SOURCE.zip\n' 59dd6bd1cf2310151e4f8ac5a777e40da78cfc3cf027d9f449e93c861652784a | sha256sum -c -
+          mkdir source
+          unzip -q G016_CI_SOURCE.zip -d source
+          python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
+      - name: Recover original public ORIL history and read-only baseline documents
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p regression-evidence
+          cd source/Harness-Ouroboros-MCP-main
+          git init -q
+          git remote add origin https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git
+          git fetch --no-tags --depth=1 origin 5c5b4a93be07e7dc39f355c1f6bbf2e978dafd50
+          git fetch --no-tags origin bfa89dcc28287986e36e5d4f33693e53a8394902
+          git cat-file -t bfa89dcc28287986e36e5d4f33693e53a8394902
+          python3 - <<'PY'
+          import pathlib,json,subprocess,hashlib
+          m=json.loads(pathlib.Path("../SOURCE_MANIFEST.json").read_text())
+          for n,h in m["oril_public_inputs"].items():
+              b=subprocess.check_output(["git","show","5c5b4a93be07e7dc39f355c1f6bbf2e978dafd50:"+n])
+              assert hashlib.sha256(b).hexdigest()==h,n
+              p=pathlib.Path(n);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
+          print("ORIL public inputs",len(m["oril_public_inputs"]))
+          PY
+      - name: Run complete 125-test candidate regression
+        run: |
+          python3 -c 'import cryptography' || python3 -m pip install --user cryptography==44.0.3
+          python3 -B g016_regression.py source regression-evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: g016-full-regression
+          path: regression-evidence/
+          retention-days: 1
+          if-no-files-found: error
