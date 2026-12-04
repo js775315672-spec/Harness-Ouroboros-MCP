@@ -1,13 +1,13 @@
-name: OFC ME16A2 host-separated actual Qwen and regression
+name: OFC ME18 G026 crash recovery and guided model pilot
 on:
   push:
-    branches: [dev/ofc-me16a2-logfix-20261204]
+    branches: [dev/ofc-me18-g026-crash-20261204]
 permissions:
   contents: read
   attestations: read
   actions: read
 concurrency:
-  group: ofc-me16a2
+  group: ofc-me18
   cancel-in-progress: false
 jobs:
   isolated:
@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Verify and unpack exact ME12 candidate
         run: |
-          printf '%s  ME16A2_CI_SOURCE_r3.zip\n' 777b339d8c0b4d1397bbe9be24e048a0084476590719e54ccc71d89e2d48286b | sha256sum -c -
+          printf '%s  ME18_CI_SOURCE.zip\n' fdcfe223e6bf46e9efb106d27c33c4f9d6248e76f7ca7cab6d65af24c2e88f52 | sha256sum -c -
           mkdir source
-          unzip -q ME16A2_CI_SOURCE_r3.zip -d source
+          unzip -q ME18_CI_SOURCE.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Verified upstream CPU runtime and public GGUF
         shell: bash
@@ -61,21 +61,24 @@ jobs:
           EOF
           docker image inspect me16a2-worker --format '{{.Id}}' > evidence/image-id.txt
           chmod -R a+rX source runtime
+      - name: Actual Docker C03 C05 C07 SIGKILL fixture recovery
+        run: |
+          sudo env -i PATH=/usr/bin:/bin LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B source/runner/run_me18_crashes.py "$PWD/source" "$RUNNER_TEMP/me18-control/crash" "$(cat evidence/image-id.txt)"
       - name: Host supervisor with nonprivileged model and separate oracle containers
         shell: bash
         run: |
           set -euo pipefail
           jobid=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" | jq -er '[.jobs[]|select(.name=="isolated")]|if length==1 then .[0].id else error("ambiguous job") end')
-          sudo env -i PATH=/usr/bin:/bin LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 RUN_REPO="$GITHUB_REPOSITORY_ID" RUN_ID="$GITHUB_RUN_ID" RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" RUN_JOB="$jobid" RUN_SHA="$GITHUB_SHA" /usr/bin/python3 -B source/runner/run_me16a2.py "$PWD/source" "$PWD/runtime" "$RUNNER_TEMP/me16a2-control" "$(cat evidence/image-id.txt)"
+          sudo env -i PATH=/usr/bin:/bin LANG=C.UTF-8 PYTHONDONTWRITEBYTECODE=1 RUN_REPO="$GITHUB_REPOSITORY_ID" RUN_ID="$GITHUB_RUN_ID" RUN_ATTEMPT="$GITHUB_RUN_ATTEMPT" RUN_JOB="$jobid" RUN_SHA="$GITHUB_SHA" /usr/bin/python3 -B source/runner/run_me18_guided.py "$PWD/source" "$PWD/runtime" "$RUNNER_TEMP/me18-control/pilot" "$(cat evidence/image-id.txt)"
       - name: Export only named public evidence (never private state)
         if: always()
         run: |
           mkdir -p evidence/integration
-          if sudo test -d "$RUNNER_TEMP/me16a2-control"; then
-            sudo /usr/bin/python3 - "$RUNNER_TEMP/me16a2-control" "$PWD/evidence/integration" <<'PY'
+          if sudo test -d "$RUNNER_TEMP/me18-control"; then
+            sudo /usr/bin/python3 - "$RUNNER_TEMP/me18-control" "$PWD/evidence/integration" <<'PY'
           import pathlib,sys,shutil
           root=pathlib.Path(sys.argv[1]);dest=pathlib.Path(sys.argv[2])
-          allowed={'ISOLATION_PROBE.json','ISOLATION_PROBE_DIAGNOSTIC.json','PILOT_REPORT.json','BUDGET_ROWS.json','context.json','config.json','result.json','candidate.py','raw_output.txt','stderr.txt','terminal.json','container_claim.json','container_terminal.json','oracle_container.json','prompt.txt','process.json','candidate.txt'}
+          allowed={'ISOLATION_PROBE.json','ISOLATION_PROBE_DIAGNOSTIC.json','PILOT_REPORT.json','CRASH_RECOVERY_REPORT.json','container_pre_claim.json','create_intent.json','exit_observation.json','removal_proof.json','launch_claim.json','BUDGET_ROWS.json','context.json','config.json','result.json','candidate.py','raw_output.txt','stderr.txt','terminal.json','container_claim.json','container_terminal.json','oracle_container.json','prompt.txt','process.json','candidate.txt'}
           for p in root.rglob('*'):
               rel=p.relative_to(root)
               if 'private' not in rel.parts and p.is_file() and not p.is_symlink() and p.name in allowed:
@@ -87,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: me16a2-integration
+          name: me18-integration
           path: evidence/
           retention-days: 1
           if-no-files-found: error
@@ -100,9 +103,9 @@ jobs:
           persist-credentials: false
       - name: Verify exact ME16 source
         run: |
-          printf '%s  ME16A2_CI_SOURCE_r3.zip\n' 777b339d8c0b4d1397bbe9be24e048a0084476590719e54ccc71d89e2d48286b | sha256sum -c -
+          printf '%s  ME18_CI_SOURCE.zip\n' fdcfe223e6bf46e9efb106d27c33c4f9d6248e76f7ca7cab6d65af24c2e88f52 | sha256sum -c -
           mkdir source
-          unzip -q ME16A2_CI_SOURCE_r3.zip -d source
+          unzip -q ME18_CI_SOURCE.zip -d source
           python3 -c 'import json,hashlib,pathlib; p=pathlib.Path("source"); m=json.loads((p/"SOURCE_MANIFEST.json").read_text()); assert all(hashlib.sha256((p/n).read_bytes()).hexdigest()==h for n,h in m["files"].items()); print("SOURCE HASH",len(m["files"]))'
       - name: Recover original public ORIL history and read-only baseline documents
         shell: bash
@@ -127,14 +130,14 @@ jobs:
               p=pathlib.Path(n);p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b)
           print("ORIL public inputs",len(inputs))
           PY
-      - name: Run complete 184-test candidate regression
+      - name: Run complete 199-test candidate regression
         run: |
           python3 -c 'import cryptography, jsonschema' || python3 -m pip install --user cryptography==44.0.3 jsonschema==4.25.1
-          python3 -B me16a_regression.py source regression-evidence
+          python3 -B me18_regression.py source regression-evidence
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: me16a2-regression
+          name: me18-regression
           path: regression-evidence/
           retention-days: 1
           if-no-files-found: error
