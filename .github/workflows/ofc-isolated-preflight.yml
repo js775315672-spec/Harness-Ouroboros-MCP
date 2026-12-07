@@ -1,0 +1,40 @@
+name: OFC isolated runner preflight
+on:
+  push:
+    branches: [experiment/ofc-actions-g063-preflight]
+    paths: [.github/workflows/ofc-isolated-preflight.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ofc-isolated-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.repository == 'js775315672-spec/Harness-Ouroboros-MCP' && github.ref == 'refs/heads/experiment/ofc-actions-g063-preflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Public synthetic runner checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          {
+            python3 --version
+            git --version
+            docker --version
+            nproc
+            python3 -c 'import sqlite3; print(sqlite3.sqlite_version)'
+            docker pull python:3.11-slim
+            docker image inspect python:3.11-slim --format '{{json .RepoDigests}}'
+            docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --user=65534:65534 --memory=256m --cpus=1 --pids-limit=64 python:3.11-slim python -c 'import sqlite3; c=sqlite3.connect(":memory:"); c.execute("create table t(x)"); c.execute("insert into t values (1)"); assert c.execute("select x from t").fetchone()==(1,); c.close(); print("SYNTHETIC PASS")'
+          } 2>&1 | tee evidence/preflight.log
+          printf '%s\n' "$GITHUB_SHA" > evidence/commit.txt
+          (cd evidence && sha256sum preflight.log commit.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ofc-public-preflight
+          path: evidence/
+          retention-days: 3
