@@ -1,0 +1,102 @@
+name: Harness2 G006 native OFC read-only adapter
+on:
+  push:
+    branches: [experiment/harness2-g006-native]
+    paths: ['.github/workflows/harness2-g006-native.yml']
+permissions: {}
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Execute official recursion on actual pinned OFC gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
+          git init upstream
+          git -C upstream fetch --depth=1 https://github.com/google-research/harness2.git 6868817518876de8fd170c6a8354daca273b6191
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = 6868817518876de8fd170c6a8354daca273b6191
+          git init ofc
+          git -C ofc fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
+          git -C ofc checkout --detach FETCH_HEAD
+          test "$(git -C ofc rev-parse HEAD)" = 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
+          git -C ofc fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 481b3a557a65c87334f4c8cca35a1dc47e98e896
+          git -C ofc show 481b3a557a65c87334f4c8cca35a1dc47e98e896:experiments/harness2/g006/native_adapter.py > native_adapter.py
+          test "$(git hash-object native_adapter.py)" = e1f61bd8f34fbf5d8f946d405cbf471f2165a6ac
+          PYTHONPATH="$PWD/upstream" python3.12 native_adapter.py --root output --gate "$PWD/ofc/scripts/p3l_hydra_fast_lane_gate.py"
+          mkdir evidence
+          cp output/receipt.json evidence/
+          cp native_adapter.py evidence/
+          git -C upstream ls-tree -r HEAD > evidence/upstream-tree.txt
+          sha256sum evidence/* 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g006-native-evidence
+          path: evidence/
+          retention-days: 7
+  independent:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: g006-native-evidence
+          path: evidence
+      - name: Independently grade all selected and baseline outputs and rerun
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
+          git init upstream
+          git -C upstream fetch --depth=1 https://github.com/google-research/harness2.git 6868817518876de8fd170c6a8354daca273b6191
+          git -C upstream checkout --detach FETCH_HEAD
+          git -C upstream ls-tree -r HEAD > tree.txt
+          cmp tree.txt evidence/upstream-tree.txt
+          git init ofc
+          git -C ofc fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
+          git -C ofc checkout --detach FETCH_HEAD
+          test "$(git hash-object evidence/native_adapter.py)" = e1f61bd8f34fbf5d8f946d405cbf471f2165a6ac
+          PYTHONPATH="$PWD/upstream" python3.12 evidence/native_adapter.py --root repro --gate "$PWD/ofc/scripts/p3l_hydra_fast_lane_gate.py"
+          mkdir grade
+          python3.12 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          expected={'lane-1':['alpha','beta'],'lane-2':['gamma','delta','epsilon']}
+          def verify(path):
+              r=json.loads(path.read_text())
+              assert r['protocol'] and r['domain']['done']==2 and r['domain']['failed']==0
+              assert r['model_calls']==0 and r['promotion_authorized'] is False
+              def safety(x):
+                  q=x['receipt']
+                  assert all(q[k] is False for k in ('ci_attested','lease_acquired','merge_authorized','promotion_authorized','model_code_executed'))
+                  assert q['model_calls']==0
+                  assert q['head_sha']==r['ofc']
+                  assert q['input_sha256']==hashlib.sha256(json.dumps(x['plan'],sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
+              baseline={}
+              for x in r['rollouts']:
+                  safety(x)
+                  if x['policy']=='capacity=1':
+                      assert x['receipt']['eligible']==expected[x['task']][:1]
+                      baseline[x['task']]=x['receipt']['eligible']
+              assert set(baseline)==set(expected)
+              selected={}
+              for s in r['selected']:
+                  x=s['selected']; safety(x)
+                  assert x['task']==s['task'] and x['policy']=='capacity=plan'
+                  assert x['receipt']['eligible']==expected[x['task']]
+                  selected[(x['task'],s['mode'])]=x['receipt']['eligible']
+              assert set(selected)=={(t,m) for t in expected for m in ('agg','seq')}
+              return baseline,selected
+          a=verify(Path('evidence/receipt.json')); b=verify(Path('repro/receipt.json'))
+          assert a==b
+          g=dict(native_receipt_sha256=hashlib.sha256(Path('evidence/receipt.json').read_bytes()).hexdigest(),reproduced=True,baseline_correct=0,baseline_tasks=2,selected_correct=4,selected_count=4,model_calls=0,production_approval=False,ofc_ledger_credit=False)
+          Path('grade/grade.json').write_text(json.dumps(g,sort_keys=True)+'\n');print(json.dumps(g,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g006-independent-grade
+          path: grade/
+          retention-days: 7
