@@ -1,0 +1,91 @@
+name: Harness2 G015 original G013 wrapper native audit
+on:
+  push:
+    branches: [experiment/harness2-g015-wrapper]
+    paths: ['.github/workflows/harness2-g015-wrapper.yml']
+permissions: {}
+jobs:
+  wrapper:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - name: Verify exact G013 source and actual staging and container creation
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1 GIT_TERMINAL_PROMPT=0
+          git init src
+          git -C src fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git e06355fb6827d5ba4bf3c41a0c464c58793e6e8e
+          mkdir wrapper evidence hostlibs
+          for n in runner.py bridge.py contract.py execution_manifest.json; do
+            git -C src show FETCH_HEAD:experiments/harness2/g015/"$n" > "wrapper/$n"
+          done
+          (cd wrapper; sha256sum -c <<'HASHES'
+          a0074298dfe597622695ad28847c85639c76415ada6b8b0d6a64910b044bc01c  runner.py
+          6d830c0a424c6c0e81b65f4be388a28849c0f19dbe8179f2817ba8c9c7b8bcea  bridge.py
+          a69217c4477caa38ac87920a34f706ef58bd669c310fe88d3ed5772b9f5f7bcd  contract.py
+          9c221f4acd6727f57627504b5e0a981273ba715e6f253c9a5b725485722dca6f  execution_manifest.json
+          HASHES
+          )
+          curl -fsSL --retry 1 --max-time 120 https://github.com/ggml-org/llama.cpp/releases/download/b13097/llama-b13097-bin-ubuntu-x64.tar.gz -o runtime.tar.gz
+          curl -fsSL --retry 1 --max-time 180 https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/df5bf01389a39c743ab467d734bf501681e041c5/qwen2.5-0.5b-instruct-q4_k_m.gguf -o model.gguf
+          for n in libgomp.so.1 libstdc++.so.6 libgcc_s.so.1 libatomic.so.1; do
+            dep="$(ldconfig -p | awk -v n="$n" '$1==n && !found {print $NF; found=1}')"
+            test -n "$dep"
+            cp -L "$dep" "hostlibs/$n"
+          done
+          docker pull ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          PYTHONPATH="$PWD/wrapper" python3.12 - <<'PY'
+          import runner as r, bridge as b, contract as c, os, json, tempfile, hashlib
+          from pathlib import Path
+          parent=Path('wrapper/execution_manifest.json').read_bytes()
+          m=c.load(parent)
+          assert r.sha(parent)==r.PARENT and m['approval_budget_current']==0
+          # Actual entry gate with no registered trust; no fake grant, no model launch.
+          try:r.finalize(parent,b'',None,b'',b'',b'')
+          except ValueError as e:assert str(e)=='trust not externally pinned'
+          else:raise RuntimeError('missing trust accepted')
+          try:b.context(os.environ)
+          except ValueError as e:assert str(e)=='workflow ref'
+          else:raise RuntimeError('audit workflow accepted as actual inference workflow')
+          # Read-only real reference check; never create or consume it.
+          api=b.GitHub(os.environ['GH_TOKEN'])
+          status,body=api.request('GET','/git/ref/'+b.REF.removeprefix('refs/'))
+          assert status==404,(status,'real cycle already reserved or inaccessible')
+          assert 0 in os.sched_getaffinity(0)
+          with tempfile.TemporaryDirectory() as d:
+              root=Path(d)
+              assets=r.stage_assets(parent,Path('runtime.tar.gz'),Path('model.gguf'),Path('hostlibs'),root)
+              config=root/'docker-config';config.mkdir()
+              env={'PATH':'/usr/bin:/bin','HOME':str(root),'DOCKER_CONFIG':str(config),'LANG':'C.UTF-8'}
+              prefix=['/usr/bin/docker','--host','unix:///var/run/docker.sock','--config',str(config)]
+              def cmd(args):return r.bounded(prefix+args,env,timeout=20)[0]
+              image=c.load(cmd(['image','inspect',m['image']]))
+              assert image[0]['Id']==m['image_id']
+              cid=cmd(r.docker_argv(m,assets)).decode().strip()
+              try:
+                  x=c.load(cmd(['inspect',cid]))[0]
+                  r.check_inspect(x,m,assets)
+                  assert x['State']['Status']=='created' and not x['State']['Running']
+                  assert 'LD_LIBRARY_PATH='+m['environment']['LD_LIBRARY_PATH'] in x['Config']['Env']
+                  # No start/exec call anywhere in this audit.
+                  Path('evidence/container-inspect.json').write_bytes(c.canonical(x))
+              finally:cmd(['rm','-f',cid])
+              try:cmd(['inspect',cid])
+              except ValueError as e:assert str(e)=='process failed'
+              else:raise RuntimeError('container still exists')
+          result=dict(schema='g015-original-wrapper-audit-v1',run_id=os.environ['GITHUB_RUN_ID'],workflow_sha=os.environ['GITHUB_SHA'],source_sha256={p.name:r.filehash(p) for p in sorted(Path('wrapper').iterdir())},runtime_files_verified=len(m['runtime_files']),actual_stage_assets=True,actual_docker_argv=True,actual_check_inspect=True,actual_bounded=True,missing_external_trust_rejected=True,audit_run_rejected_as_inference_run=True,real_lease_http_status=status,container_started=False,cleanup_confirmed=True,model_calls=0,production_approval=False,ledger_credit=False)
+          Path('evidence/receipt.json').write_bytes(c.canonical(result));print(json.dumps(result,sort_keys=True))
+          PY
+          cp wrapper/* evidence/
+          sha256sum evidence/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g015-original-wrapper-audit
+          path: evidence/
+          retention-days: 7
