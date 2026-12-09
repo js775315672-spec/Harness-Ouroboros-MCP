@@ -1,0 +1,151 @@
+name: Harness2 G014 signed native no-inference integration
+on:
+  push:
+    branches: [experiment/harness2-g014-rehearsal]
+    paths: ['.github/workflows/harness2-g014-rehearsal.yml']
+permissions: {}
+concurrency:
+  group: harness2-g014-rehearsal-only
+  cancel-in-progress: false
+jobs:
+  reserve:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    outputs:
+      key_pin: ${{ steps.reserve.outputs.public_key_sha256 }}
+      receipt_pin: ${{ steps.reserve.outputs.receipt_sha256 }}
+    steps:
+      - name: Create fixed test lease and sign receipt
+        id: reserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init src
+          git -C src fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 62e030da2071ea67e30496c224e1b3e516f8be8c
+          git -C src show FETCH_HEAD:experiments/harness2/g014/rehearsal_bridge.py > bridge.py
+          test "$(git hash-object bridge.py)" = ac18b0fb3c4972d3788c26b091a6c888dab76ba5
+          python3.12 bridge.py reserve --out broker
+          if python3.12 bridge.py reserve --out duplicate; then exit 1; fi
+          test ! -e duplicate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g014-broker
+          path: broker/
+          retention-days: 7
+  worker:
+    needs: reserve
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: g014-broker
+          path: broker
+      - name: Acquire pinned runtime and model without inference
+        run: |
+          set -euo pipefail
+          git init src
+          git -C src fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 62e030da2071ea67e30496c224e1b3e516f8be8c
+          git -C src show FETCH_HEAD:experiments/harness2/g014/rehearsal_bridge.py > bridge.py
+          test "$(git hash-object bridge.py)" = ac18b0fb3c4972d3788c26b091a6c888dab76ba5
+          git -C src fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 2cbdec9897cdf7bc84a277be096b61f322f629da
+          git -C src show FETCH_HEAD:experiments/harness2/g011/rehearsal.py > rehearsal.py
+          test "$(git hash-object rehearsal.py)" = 83a46b543347721b9548736172708d3454d4bf8f
+          mkdir -p assets/runtime
+          curl -fsSL --retry 1 --max-time 120 https://github.com/ggml-org/llama.cpp/releases/download/b13097/llama-b13097-bin-ubuntu-x64.tar.gz -o runtime.tar.gz
+          echo '9bdb179e186723024e6f5f3fc4a43218378c08abdb06bb7b244d52f13019ab4d  runtime.tar.gz' | sha256sum -c -
+          tar -xzf runtime.tar.gz -C assets/runtime
+          curl -fsSL --retry 1 --max-time 240 https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/df5bf01389a39c743ab467d734bf501681e041c5/qwen2.5-0.5b-instruct-q4_k_m.gguf -o assets/model.gguf
+          mkdir assets/runtime/hostlibs
+          for n in libgomp.so.1 libstdc++.so.6 libgcc_s.so.1 libatomic.so.1; do
+            dep="$(ldconfig -p | awk -v n="$n" '$1==n && !found {print $NF; found=1}')"
+            test -n "$dep"
+            cp -L "$dep" "assets/runtime/hostlibs/$n"
+          done
+          (cd assets/runtime/hostlibs; sha256sum -c <<'HASHES'
+          9d8a34468e614a71a6427dbabb0ac24eb8cb1e324dc6aa3bf95eb6f59201f000  libatomic.so.1
+          d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb  libgcc_s.so.1
+          135f3c8f006d2fe5e68e51281c7974cb991a03de3bfb3593d68d174dfcf854d1  libgomp.so.1
+          1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11  libstdc++.so.6
+          HASHES
+          )
+          chmod -R a+rX assets
+          docker pull ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      - name: Verify signed lease and run native no-inference lifecycle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY_PIN: ${{ needs.reserve.outputs.key_pin }}
+          RECEIPT_PIN: ${{ needs.reserve.outputs.receipt_pin }}
+        run: |
+          set -euo pipefail
+          python3.12 bridge.py worker --bundle broker --key-pin "$KEY_PIN" --receipt-pin "$RECEIPT_PIN" --assets assets --rehearsal rehearsal.py --out evidence
+          cp bridge.py rehearsal.py evidence/
+          sha256sum evidence/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g014-native-integration
+          path: evidence/
+          retention-days: 7
+  grade:
+    needs: [reserve, worker]
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: g014-broker
+          path: broker
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: g014-native-integration
+          path: evidence
+      - name: Verify signed receipt and independent evidence links
+        env:
+          KEY_PIN: ${{ needs.reserve.outputs.key_pin }}
+          RECEIPT_PIN: ${{ needs.reserve.outputs.receipt_pin }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$KEY_PIN  broker/broker.pub" | sha256sum -c -
+          echo "$RECEIPT_PIN  broker/receipt.json" | sha256sum -c -
+          openssl pkeyutl -verify -rawin -pubin -inkey broker/broker.pub -in broker/receipt.json -sigfile broker/receipt.sig
+          test "$(git hash-object evidence/bridge.py)" = ac18b0fb3c4972d3788c26b091a6c888dab76ba5
+          test "$(git hash-object evidence/rehearsal.py)" = 83a46b543347721b9548736172708d3454d4bf8f
+          mkdir grade
+          python3.12 - <<'PY'
+          import os,json,hashlib,urllib.request
+          from pathlib import Path
+          def read(p):return json.loads(Path(p).read_text())
+          def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+          b=read('broker/receipt.json');x=read('evidence/integrated.json');n=read('evidence/receipt.json');a=read('evidence/approval-request.json')
+          assert b['workflow_sha']==x['workflow_sha']==a['workflow_sha']==os.environ['GITHUB_SHA']
+          assert b['run_id']==x['run_id']==a['run_id']==os.environ['GITHUB_RUN_ID']
+          assert b['run_attempt']==x['run_attempt']==a['run_attempt']=='1'
+          assert b['model_calls_authorized']==n['model_calls']==x['model_calls']==a['model_calls_authorized']==0
+          assert x['broker_receipt_sha256']==sha('broker/receipt.json') and x['lifecycle_receipt_sha256']==sha('evidence/receipt.json')
+          assert x['broker_signature_verified'] and x['tampered_signature_rejected'] and x['live_ref_verified']
+          assert n['model_container_created'] and not n['model_container_started'] and n['help_container_started'] and n['cleanup_confirmed']
+          assert not a['this_run_inference_permitted'] and not a['reuse_this_run_id_for_inference']
+          assert all(z['production_approval'] is False for z in (b,x,n,a))
+          q=urllib.request.Request('https://api.github.com/repos/js775315672-spec/Harness-Ouroboros-MCP/git/ref/heads/experiment/harness2-g014-rehearsal-lease',headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})
+          with urllib.request.urlopen(q,timeout=15) as f:r=json.load(f)
+          assert r['object']['sha']==os.environ['GITHUB_SHA']
+          g=dict(schema='g014-rehearsal-grade-v1',run_id=os.environ['GITHUB_RUN_ID'],workflow_sha=os.environ['GITHUB_SHA'],integrated_sha256=sha('evidence/integrated.json'),approval_request_sha256=sha('evidence/approval-request.json'),broker_signature_verified=True,live_ref_verified=True,native_lifecycle_verified=True,external_identity_verified=False,model_calls=0,production_approval=False)
+          Path('grade/grade.json').write_text(json.dumps(g,sort_keys=True)+'\n')
+          print(json.dumps(g,sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g014-independent-rehearsal
+          path: grade/
+          retention-days: 7
