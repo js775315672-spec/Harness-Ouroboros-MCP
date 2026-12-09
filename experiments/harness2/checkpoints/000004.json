@@ -1,0 +1,27 @@
+{
+  "schema": "harness2-experimental-checkpoint-v1",
+  "sequence": 4,
+  "generation": "G008",
+  "previous_commit": "0fa5e9a681cef3cd520237d48a6c31f57e31450e",
+  "upstream": "6868817518876de8fd170c6a8354daca273b6191",
+  "ofc": "6b44c67a4f69cdc7cbbd983356e5795a551b48fc",
+  "run_id": 48402755545,
+  "workflow_commit": "3b5e08aa7afc4eac0140ed0059abd0347e3b807b",
+  "native_artifact_sha256": "9b08b989fd598570d1204f27142f2c69781bf6bbdbebccab03251b856ab99f6d",
+  "grade_artifact_sha256": "27933933974f38c537f225be90aa379f0006b40e361ccb525fa1002b2f1c10e0",
+  "native_receipt_sha256": "b56796b608e0bb431b5d28bdebd0eeb52c7c02a947b268af1bad7e3eda6ea17e",
+  "acquisition_run_id": 48402527812,
+  "acquisition_artifact_sha256": "bbf82d65f3c11b6257759fdca4391e600b48f3a364d6870d0295177e39703f7c",
+  "model_calls": 0,
+  "ledger_credit": false,
+  "promotion_authorized": false,
+  "lesson_candidate": {
+    "id": "G008-dot-path-alias-recheck",
+    "predecessor": "G007-dot-path-alias",
+    "lesson": "Validate original input, normalize dot aliases, reject ambiguous duplicate normalized paths before invoking the read-only selector.",
+    "evidence": "8 public fixtures, 5 ABBA blocks each; 160 observations per runner, baseline 3/8, candidate 8/8; separate reproduction matched.",
+    "scope": "public deterministic fixtures only; no hidden evaluation, production performance or model improvement claim",
+    "status": "review_required",
+    "operational_memory_write": false
+  }
+}
