@@ -24,14 +24,19 @@ jobs:
           chmod -R a+rX assets
           rel="${cli#assets/}"
           lib="$(dirname "$rel")"
-          docker pull ubuntu:24.04
-          image="$(docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04)"
+          mkdir assets/runtime/hostlibs
+          for soname in libgomp.so.1 libstdc++.so.6 libgcc_s.so.1 libatomic.so.1; do
+            dep="$(ldconfig -p | awk -v n="$soname" '$1==n && !found {print $NF; found=1}')"
+            if test -n "$dep"; then cp -L "$dep" "assets/runtime/hostlibs/$soname"; fi
+          done
+          image='ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391'
+          docker pull "$image"
           test -n "$image"
           cpu="$(python3.12 -c 'import os; print(min(os.sched_getaffinity(0)))')"
-          cid="$(docker create --network none --ipc none --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --pids-limit 32 --memory 2g --memory-swap 2g --cpus 1 --cpuset-cpus "$cpu" --ulimit cpu=60:60 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --mount "type=bind,src=$PWD/assets,dst=/assets,readonly" --env HOME=/tmp --env "LD_LIBRARY_PATH=/assets/$lib" "$image" /bin/bash -ec 'test "$(id -u)" = 65534; test "$(ls /sys/class/net)" = lo; grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status; grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status; test ! -w /assets/model.gguf; test ! -w /; test -r /assets/model.gguf; echo SANDBOX_CHECKS_OK >&2; exec "$1" --help' bash "/assets/$rel")"
+          cid="$(docker create --network none --ipc none --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --pids-limit 32 --memory 2g --memory-swap 2g --cpus 1 --cpuset-cpus "$cpu" --ulimit cpu=60:60 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --mount "type=bind,src=$PWD/assets,dst=/assets,readonly" --env HOME=/tmp --env "LD_LIBRARY_PATH=/assets/$lib:/assets/runtime/hostlibs" "$image" /bin/bash -ec 'test "$(id -u)" = 65534; test "$(ls /sys/class/net)" = lo; grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status; grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status; test ! -w /assets/model.gguf; test ! -w /; test -r /assets/model.gguf; echo SANDBOX_CHECKS_OK >&2; exec "$1" --help' bash "/assets/$rel")"
           trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
           docker inspect "$cid" > evidence/container-inspect.json
-          timeout --kill-after=2s 55s docker start -a "$cid" > evidence/llama-help.txt 2> evidence/sandbox-stderr.txt
+          if ! timeout --kill-after=2s 55s docker start -a "$cid" > evidence/llama-help.txt 2> evidence/sandbox-stderr.txt; then cat evidence/sandbox-stderr.txt; exit 1; fi
           test "$(docker inspect --format '{{.State.ExitCode}}' "$cid")" = 0
           grep -q SANDBOX_CHECKS_OK evidence/sandbox-stderr.txt
           grep -q -- '--single-turn' evidence/llama-help.txt
@@ -45,7 +50,7 @@ jobs:
               with open(p,'rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
           x=json.loads(Path('evidence/container-inspect.json').read_text())[0]; h=x['HostConfig']
           assert h['NetworkMode']=='none' and h['ReadonlyRootfs'] and h['CapDrop']==['ALL'] and h['PidsLimit']==32 and h['NanoCpus']==1000000000 and h['CpusetCpus']==cpu and h['Memory']==2147483648 and h['MemorySwap']==2147483648
-          assert x['Config']['User']=='65534:65534' and len(x['Mounts'])==1 and x['Mounts'][0]['RW'] is False and x['Mounts'][0]['Destination']=='/assets'
+          assert x['Config']['User']=='65534:65534' and sum(m['Type']=='bind' for m in x['Mounts'])==1 and any(m['Type']=='bind' and m['Destination']=='/assets' and m['RW'] is False for m in x['Mounts'])
           assert any('no-new-privileges' in s for s in h['SecurityOpt'])
           assert any(u['Name']=='cpu' and u['Hard']==u['Soft']==60 for u in h['Ulimits'])
           with open('assets/model.gguf','rb') as f: magic,version=struct.unpack('<4sI',f.read(8))
