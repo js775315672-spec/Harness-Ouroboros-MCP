@@ -1,0 +1,47 @@
+name: Harness2 G011 native lifecycle rehearsal (no inference)
+on:
+  push:
+    branches: [experiment/harness2-g011-rehearsal]
+    paths: ['.github/workflows/harness2-g011-rehearsal.yml']
+permissions: {}
+jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - name: Verify pinned assets and run no-inference lifecycle rehearsal
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init src
+          git -C src fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 2cbdec9897cdf7bc84a277be096b61f322f629da
+          git -C src show FETCH_HEAD:experiments/harness2/g011/rehearsal.py > rehearsal.py
+          test "$(git hash-object rehearsal.py)" = 83a46b543347721b9548736172708d3454d4bf8f
+          mkdir -p assets/runtime
+          curl -fsSL --retry 1 --max-time 120 https://github.com/ggml-org/llama.cpp/releases/download/b13097/llama-b13097-bin-ubuntu-x64.tar.gz -o runtime.tar.gz
+          echo '9bdb179e186723024e6f5f3fc4a43218378c08abdb06bb7b244d52f13019ab4d  runtime.tar.gz' | sha256sum -c -
+          tar -xzf runtime.tar.gz -C assets/runtime
+          curl -fsSL --retry 1 --max-time 240 https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/df5bf01389a39c743ab467d734bf501681e041c5/qwen2.5-0.5b-instruct-q4_k_m.gguf -o assets/model.gguf
+          mkdir assets/runtime/hostlibs
+          for n in libgomp.so.1 libstdc++.so.6 libgcc_s.so.1 libatomic.so.1; do
+            dep="$(ldconfig -p | awk -v n="$n" '$1==n && !found {print $NF; found=1}')"
+            test -n "$dep"
+            cp -L "$dep" "assets/runtime/hostlibs/$n"
+          done
+          (cd assets/runtime/hostlibs; sha256sum -c <<'HASHES'
+          9d8a34468e614a71a6427dbabb0ac24eb8cb1e324dc6aa3bf95eb6f59201f000  libatomic.so.1
+          d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb  libgcc_s.so.1
+          135f3c8f006d2fe5e68e51281c7974cb991a03de3bfb3593d68d174dfcf854d1  libgomp.so.1
+          1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11  libstdc++.so.6
+          HASHES
+          )
+          chmod -R a+rX assets
+          docker pull ubuntu@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+          python3.12 rehearsal.py --assets assets --out evidence
+          cp rehearsal.py evidence/
+          sha256sum evidence/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g011-lifecycle-evidence
+          path: evidence/
+          retention-days: 7
