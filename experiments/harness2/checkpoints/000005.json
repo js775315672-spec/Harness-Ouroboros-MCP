@@ -1,0 +1,19 @@
+{
+  "schema": "harness2-experimental-checkpoint-v1",
+  "sequence": 5,
+  "generation": "G009",
+  "previous_commit": "f7a42ffff2fb0c45ffee36407b85c2fa047bff87",
+  "upstream": "6868817518876de8fd170c6a8354daca273b6191",
+  "ofc": "6b44c67a4f69cdc7cbbd983356e5795a551b48fc",
+  "run_id": 48403755833,
+  "workflow_commit": "7f4a85d2763fbb9137d99dfaa608fbeffc6c893c",
+  "sandbox_artifact_sha256": "170a14288a96270083d26f61c2b673005d2a13c877ee0318c6ea10f6226b27d9",
+  "request_manifest_sha256": "9c221f4acd6727f57627504b5e0a981273ba715e6f253c9a5b725485722dca6f",
+  "status": "PREFLIGHT_VERIFIED_REQUEST_FROZEN_NOT_AUTHORIZED",
+  "model_loaded": false,
+  "model_calls": 0,
+  "ledger_credit": false,
+  "promotion_authorized": false,
+  "protected_suite_pinned": false,
+  "external_evaluator_identity_verified": false
+}
