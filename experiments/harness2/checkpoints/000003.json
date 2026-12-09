@@ -1,0 +1,26 @@
+{
+  "schema": "harness2-experimental-checkpoint-v1",
+  "sequence": 3,
+  "generation": "G007",
+  "previous_commit": "c88393cc28a428c6dde3d72c9598d08686a5b441",
+  "upstream": "6868817518876de8fd170c6a8354daca273b6191",
+  "ofc": "6b44c67a4f69cdc7cbbd983356e5795a551b48fc",
+  "run_id": 48395839787,
+  "workflow_commit": "835f6711daae27f9f79f7a6e7fe98410596729ef",
+  "native_artifact_sha256": "55482d8fddfe8e9392e7d01b77c5a658e425b1447b805f87daaab5ebb9e0dca6",
+  "grade_artifact_sha256": "7a627bf76dbfaf8c11dbc03bf59480cf5c1ccc52a650272f1d9250e363d9e9ac",
+  "recovery_artifact_sha256": "9c76380191d5181684b7aaeffff1576a52483b6321b4325c87157021818a4ae8",
+  "native_receipt_sha256": "86a4ccc5777c55e1ac79644be6130435f80818b6503cd015c5f4ca184720e2a9",
+  "model_calls": 0,
+  "ledger_credit": false,
+  "promotion_authorized": false,
+  "lesson_candidate": {
+    "id": "G007-dot-path-alias",
+    "cue": "Valid file paths may contain dot aliases",
+    "lesson": "Validate original input, then normalize dot path aliases before invoking the read-only OFC lane selector.",
+    "evidence": "Public fixtures 4/4 expected after normalization, baseline 1/4; both official modes independently reproduced.",
+    "scope": "public experimental fixtures only; no claim about hidden tests, production incidents, speed, or model capability",
+    "status": "review_required",
+    "operational_memory_write": false
+  }
+}
