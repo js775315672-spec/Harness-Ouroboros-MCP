@@ -55,13 +55,13 @@ class Adapter:
         if t.get('systemprompt.md') not in (BASE,CAND): raise ValueError('closed policy only')
         if {k:v for k,v in t.items() if k!='systemprompt.md'} != {k:v for k,v in self.original.items() if k!='systemprompt.md'}: raise ValueError('protected surface')
     def execute(self,task_id,harness_dir,run_id,*,timeout=None):
-        if not re.fullmatch(r'[A-Za-z0-9_.-]{1,240}',run_id) or run_id in ('.','..'): raise ValueError('invalid run ID')
+        if not re.fullmatch(r'[A-Za-z0-9_./-]{1,240}',run_id) or any(x in ('','.','..') for x in run_id.split('/')): raise ValueError('invalid run ID')
         p=load(self.task_files(task_id)/'plan.json')
         t=tree.read_tree(self.substrate.surface(),harness_dir or self.base_harness()); self.validate_tree(t)
         if t['systemprompt.md']==BASE: p['max_parallel']=1
         q=self.gate.select_lanes(p)
         if not safe(q): raise ValueError('unsafe result')
-        rd=self.root/'executions'/run_id
+        rd=self.root/'executions'/hashlib.sha256(run_id.encode()).hexdigest()
         out=dict(task=task_id,policy=t['systemprompt.md'].splitlines()[-1],plan=p,receipt=q)
         with self.lock:
             if rd.exists():
