@@ -1,0 +1,142 @@
+name: Harness2 G007 experimental canonical-path verification
+on:
+  push:
+    branches: [experiment/harness2-g007-native]
+    paths: ['.github/workflows/harness2-g007-native.yml']
+permissions: {}
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Execute official recursion on actual pinned OFC gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
+          git init upstream
+          git -C upstream fetch --depth=1 https://github.com/google-research/harness2.git 6868817518876de8fd170c6a8354daca273b6191
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = 6868817518876de8fd170c6a8354daca273b6191
+          git init ofc
+          git -C ofc fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
+          git -C ofc checkout --detach FETCH_HEAD
+          test "$(git -C ofc rev-parse HEAD)" = 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
+          git -C ofc fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git d41043216b2e3b73cb3dcaf425fb149f309c5afa
+          git -C ofc show d41043216b2e3b73cb3dcaf425fb149f309c5afa:experiments/harness2/g007/native_adapter.py > native_adapter.py
+          test "$(git hash-object native_adapter.py)" = c9bd2ced755c44bba10105f39374eba8ce25c91d
+          PYTHONPATH="$PWD/upstream" python3.12 native_adapter.py --root output --gate "$PWD/ofc/scripts/p3l_hydra_fast_lane_gate.py"
+          mkdir evidence
+          cp output/receipt.json native_adapter.py evidence/
+          git -C upstream ls-tree -r HEAD > evidence/upstream-tree.txt
+          sha256sum evidence/*
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g007-native-evidence
+          path: evidence/
+          retention-days: 7
+  independent:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: g007-native-evidence
+          path: evidence
+      - name: Independently reproduce and grade public fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
+          git init upstream
+          git -C upstream fetch --depth=1 https://github.com/google-research/harness2.git 6868817518876de8fd170c6a8354daca273b6191
+          git -C upstream checkout --detach FETCH_HEAD
+          git -C upstream ls-tree -r HEAD > tree.txt
+          cmp tree.txt evidence/upstream-tree.txt
+          git init ofc
+          git -C ofc fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
+          git -C ofc checkout --detach FETCH_HEAD
+          test "$(git hash-object evidence/native_adapter.py)" = c9bd2ced755c44bba10105f39374eba8ce25c91d
+          PYTHONPATH="$PWD/upstream" python3.12 evidence/native_adapter.py --root repro --gate "$PWD/ofc/scripts/p3l_hydra_fast_lane_gate.py"
+          mkdir grade
+          python3.12 - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          expected={'alias':['a','b'],'disjoint':['a','b','c'],'occupied':['b'],'dependency':['a','b']}
+          literal={'alias':['a','alias','b'],'disjoint':['a','b','c'],'occupied':['a','b'],'dependency':['a','alias','b']}
+          def verify(p):
+              r=json.loads(p.read_text())
+              assert r['protocol'] and r['domain']['done']==4 and r['domain']['failed']==0
+              assert r['ofc']=='6b44c67a4f69cdc7cbbd983356e5795a551b48fc' and r['upstream']=='6868817518876de8fd170c6a8354daca273b6191'
+              assert r['model_calls']==0 and r['promotion_authorized'] is False
+              def safe(x):
+                  q=x['receipt']
+                  assert all(q[k] is False for k in ('ci_attested','lease_acquired','merge_authorized','promotion_authorized','model_code_executed'))
+                  assert q['model_calls']==0 and q['head_sha']==r['ofc']
+                  assert q['input_sha256']==hashlib.sha256(json.dumps(x['plan'],sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False).encode()).hexdigest()
+              baseline={}; selected={}
+              for x in r['rollouts']:
+                  safe(x)
+                  if x['policy']=='paths=literal':
+                      assert x['original']==x['plan'] and x['receipt']['eligible']==literal[x['task']]
+                      baseline[x['task']]=x['receipt']['eligible']
+              assert baseline==literal
+              for s in r['selected']:
+                  x=s['selected'];safe(x)
+                  assert x['task']==s['task'] and x['policy']=='paths=canonical'
+                  assert x['receipt']['eligible']==expected[x['task']]
+                  key=(s['task'],s['mode']);assert key not in selected;selected[key]=x['receipt']['eligible']
+              assert set(selected)=={(t,m) for t in expected for m in ('agg','seq')}
+              return baseline,selected
+          a=verify(Path('evidence/receipt.json'));b=verify(Path('repro/receipt.json'));assert a==b
+          g=dict(native_receipt_sha256=hashlib.sha256(Path('evidence/receipt.json').read_bytes()).hexdigest(),reproduced=True,baseline_correct=sum(a[0][k]==v for k,v in expected.items()),baseline_tasks=4,selected_correct=len(a[1]),selected_count=8,model_calls=0,production_approval=False,ofc_ledger_credit=False,run_id=os.environ['GITHUB_RUN_ID'],run_attempt=os.environ['GITHUB_RUN_ATTEMPT'],evaluator_job=os.environ['GITHUB_JOB'],workflow_commit=os.environ['GITHUB_SHA'])
+          Path('grade/grade.json').write_text(json.dumps(g,sort_keys=True)+'\n');print(json.dumps(g,sort_keys=True))
+          PY
+          openssl genpkey -algorithm ED25519 -out ephemeral.pem
+          openssl pkey -in ephemeral.pem -pubout -out grade/evaluator.pem
+          openssl pkeyutl -sign -rawin -inkey ephemeral.pem -in grade/grade.json -out grade/grade.sig
+          rm ephemeral.pem
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g007-independent-grade
+          path: grade/
+          retention-days: 7
+  recovery:
+    needs: independent
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: g007-independent-grade
+          path: grade
+      - name: Verify signature and recover trusted remote checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          openssl pkeyutl -verify -rawin -pubin -inkey grade/evaluator.pem -in grade/grade.json -sigfile grade/grade.sig
+          cp grade/grade.json tampered.json; echo x >> tampered.json
+          if openssl pkeyutl -verify -rawin -pubin -inkey grade/evaluator.pem -in tampered.json -sigfile grade/grade.sig; then exit 1; fi
+          git init remote
+          git -C remote fetch --depth=4 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git c88393cc28a428c6dde3d72c9598d08686a5b441
+          git -C remote fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git d41043216b2e3b73cb3dcaf425fb149f309c5afa
+          git -C remote show d41043216b2e3b73cb3dcaf425fb149f309c5afa:experiments/harness2/g007/checkpoint_sync.py > checkpoint_sync.py
+          test "$(git hash-object checkpoint_sync.py)" = dc358eb340f70a05f8f83d317b3d90cfa9442e4c
+          python3.12 checkpoint_sync.py --repo remote --trusted-head b1e6e0f4b205ebda3fe75ebe445bcf0ab8f30fcc --directory mirror
+          python3.12 checkpoint_sync.py --repo remote --trusted-head c88393cc28a428c6dde3d72c9598d08686a5b441 --directory mirror
+          cp mirror/checkpoint.json preserved.json
+          if python3.12 checkpoint_sync.py --repo remote --trusted-head b1e6e0f4b205ebda3fe75ebe445bcf0ab8f30fcc --directory mirror; then exit 1; fi
+          cmp preserved.json mirror/checkpoint.json
+          rm mirror/checkpoint.json
+          python3.12 checkpoint_sync.py --repo remote --trusted-head c88393cc28a428c6dde3d72c9598d08686a5b441 --directory mirror
+          cmp preserved.json mirror/checkpoint.json
+          mkdir recovery
+          cp checkpoint_sync.py mirror/checkpoint.json recovery/
+          printf '%s\n' '{"signature_verified":true,"tampered_grade_rejected":true,"remote_mirror_recovered":true,"stale_anchor_rejected":true,"trusted_head":"c88393cc28a428c6dde3d72c9598d08686a5b441","external_evaluator_identity_verified":false,"promotion_authorized":false}' > recovery/recovery.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g007-recovery-evidence
+          path: recovery/
+          retention-days: 7
