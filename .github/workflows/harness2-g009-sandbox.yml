@@ -1,0 +1,62 @@
+name: Harness2 G009 isolated CPU preflight (no inference)
+on:
+  push:
+    branches: [experiment/harness2-g009-sandbox]
+    paths: ['.github/workflows/harness2-g009-sandbox.yml']
+permissions: {}
+jobs:
+  sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Acquire pinned bytes and verify actual sandbox without loading model
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/runtime evidence
+          curl -fL --retry 1 --max-time 120 'https://github.com/ggml-org/llama.cpp/releases/download/b13097/llama-b13097-bin-ubuntu-x64.tar.gz' -o runtime.tar.gz
+          echo '9bdb179e186723024e6f5f3fc4a43218378c08abdb06bb7b244d52f13019ab4d  runtime.tar.gz' | sha256sum -c -
+          tar -xzf runtime.tar.gz -C assets/runtime
+          curl -fL --retry 1 --max-time 240 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/df5bf01389a39c743ab467d734bf501681e041c5/qwen2.5-0.5b-instruct-q4_k_m.gguf' -o assets/model.gguf
+          echo '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db  assets/model.gguf' | sha256sum -c -
+          cli="$(find assets/runtime -type f -name llama-cli -print -quit)"
+          test -n "$cli"
+          chmod -R a+rX assets
+          rel="${cli#assets/}"
+          lib="$(dirname "$rel")"
+          docker pull ubuntu:24.04
+          image="$(docker image inspect --format '{{index .RepoDigests 0}}' ubuntu:24.04)"
+          test -n "$image"
+          cpu="$(python3.12 -c 'import os; print(min(os.sched_getaffinity(0)))')"
+          cid="$(docker create --network none --ipc none --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --pids-limit 32 --memory 2g --memory-swap 2g --cpus 1 --cpuset-cpus "$cpu" --ulimit cpu=60:60 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --mount "type=bind,src=$PWD/assets,dst=/assets,readonly" --env HOME=/tmp --env "LD_LIBRARY_PATH=/assets/$lib" "$image" /bin/bash -ec 'test "$(id -u)" = 65534; test "$(ls /sys/class/net)" = lo; grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status; grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/self/status; test ! -w /assets/model.gguf; test ! -w /; test -r /assets/model.gguf; echo SANDBOX_CHECKS_OK >&2; exec "$1" --help' bash "/assets/$rel")"
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          docker inspect "$cid" > evidence/container-inspect.json
+          timeout --kill-after=2s 55s docker start -a "$cid" > evidence/llama-help.txt 2> evidence/sandbox-stderr.txt
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$cid")" = 0
+          grep -q SANDBOX_CHECKS_OK evidence/sandbox-stderr.txt
+          grep -q -- '--single-turn' evidence/llama-help.txt
+          grep -q -- '--no-warmup' evidence/llama-help.txt
+          grep -q -- '--no-display-prompt' evidence/llama-help.txt
+          python3.12 - "$image" "$cpu" "$rel" <<'PY'
+          import hashlib,json,struct,sys,os
+          from pathlib import Path
+          image,cpu,rel=sys.argv[1:]
+          def sha(p):
+              with open(p,'rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+          x=json.loads(Path('evidence/container-inspect.json').read_text())[0]; h=x['HostConfig']
+          assert h['NetworkMode']=='none' and h['ReadonlyRootfs'] and h['CapDrop']==['ALL'] and h['PidsLimit']==32 and h['NanoCpus']==1000000000 and h['CpusetCpus']==cpu and h['Memory']==2147483648 and h['MemorySwap']==2147483648
+          assert x['Config']['User']=='65534:65534' and len(x['Mounts'])==1 and x['Mounts'][0]['RW'] is False and x['Mounts'][0]['Destination']=='/assets'
+          assert any('no-new-privileges' in s for s in h['SecurityOpt'])
+          assert any(u['Name']=='cpu' and u['Hard']==u['Soft']==60 for u in h['Ulimits'])
+          with open('assets/model.gguf','rb') as f: magic,version=struct.unpack('<4sI',f.read(8))
+          assert magic==b'GGUF' and version==3
+          files={str(p.relative_to('assets')):sha(p) for p in sorted(Path('assets/runtime').rglob('*')) if p.is_file() and not p.is_symlink()}
+          r=dict(schema='g009-sandbox-preflight-v1',image=image,image_id=x['Image'],cpu_id=int(cpu),cpu_quota=1,cpu_rlimit_seconds=60,wall_timeout_seconds=55,memory_bytes=h['Memory'],pids_limit=32,network_mode='none',nonroot=True,readonly_root=True,readonly_assets=True,capabilities_dropped=True,no_new_privileges=True,cli_rel=rel,cli_sha256=sha('assets/'+rel),runtime_archive_sha256=sha('runtime.tar.gz'),runtime_files=files,model_sha256=sha('assets/model.gguf'),model_bytes=Path('assets/model.gguf').stat().st_size,gguf_version=version,help_sha256=sha('evidence/llama-help.txt'),model_loaded=False,inference_executed=False,model_calls=0,promotion_authorized=False,run_id=os.environ['GITHUB_RUN_ID'],workflow_commit=os.environ['GITHUB_SHA'])
+          Path('evidence/preflight.json').write_text(json.dumps(r,sort_keys=True,indent=2)+'\n')
+          print(json.dumps({k:v for k,v in r.items() if k!='runtime_files'},sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: g009-sandbox-evidence
+          path: evidence/
+          retention-days: 7
