@@ -12,7 +12,7 @@ jobs:
       - name: Paired ABBA on pinned real OFC gate
         run: |
           set -euo pipefail
-          export GIT_TERMINAL_PROMPT=0
+          export GIT_TERMINAL_PROMPT=0 PYTHONDONTWRITEBYTECODE=1
           git init ofc
           git -C ofc fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
           git -C ofc checkout --detach FETCH_HEAD
@@ -23,7 +23,7 @@ jobs:
           test "$(git hash-object evidence/benchmark.py)" = 5b386c17873af6f0d0bc59e88787d8bde380e9c8
           cp ofc/scripts/p3l_hydra_fast_lane_gate.py evidence/gate.py
           python3.12 evidence/benchmark.py --gate evidence/gate.py --out evidence/ab.json
-          sha256sum evidence/*
+          sha256sum evidence/ab.json evidence/benchmark.py evidence/gate.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: g008-ab-evidence
@@ -73,33 +73,4 @@ jobs:
         with:
           name: g008-ab-grade
           path: grade/
-          retention-days: 7
-  acquisition:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 7
-    steps:
-      - name: Verify public CPU runtime and GGUF bytes without inference
-        run: |
-          set -euo pipefail
-          mkdir runtime evidence
-          curl --fail --location --retry 1 --max-time 120 'https://github.com/ggml-org/llama.cpp/releases/download/b13097/llama-b13097-bin-ubuntu-x64.tar.gz' -o runtime.tar.gz
-          echo '9bdb179e186723024e6f5f3fc4a43218378c08abdb06bb7b244d52f13019ab4d  runtime.tar.gz' | sha256sum -c -
-          tar -xzf runtime.tar.gz -C runtime
-          cli="$(find runtime -type f -name llama-cli -print -quit)"
-          test -n "$cli"
-          LD_LIBRARY_PATH="$(dirname "$cli")" "$cli" --help > evidence/llama-help.txt 2>&1
-          curl --fail --location --retry 1 --max-time 240 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/df5bf01389a39c743ab467d734bf501681e041c5/qwen2.5-0.5b-instruct-q4_k_m.gguf' -o model.gguf
-          echo '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db  model.gguf' | sha256sum -c -
-          python3.12 - <<'PY'
-          import json,struct
-          from pathlib import Path
-          with open('model.gguf','rb') as f: magic,version=struct.unpack('<4sI',f.read(8))
-          assert magic==b'GGUF' and version in (2,3)
-          r=dict(runtime_archive_sha256='9bdb179e186723024e6f5f3fc4a43218378c08abdb06bb7b244d52f13019ab4d',model_sha256='74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db',model_bytes=Path('model.gguf').stat().st_size,gguf_version=version,cli_help_verified=True,model_loaded=False,inference_executed=False,approved_model_calls=0,production_approval=False)
-          Path('evidence/acquisition.json').write_text(json.dumps(r,sort_keys=True)+'\n');print(json.dumps(r,sort_keys=True))
-          PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: g008-acquisition-evidence
-          path: evidence/
           retention-days: 7
