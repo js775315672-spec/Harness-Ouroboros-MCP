@@ -1,0 +1,81 @@
+name: Harness2 G005 native read-only verification
+on:
+  push:
+    branches: [experiment/harness2-g005-native]
+    paths: ['.github/workflows/harness2-g005-native.yml']
+permissions: {}
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Pin source and run genuine local demo
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          git init upstream
+          git -C upstream fetch --depth=1 https://github.com/google-research/harness2.git 6868817518876de8fd170c6a8354daca273b6191
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = 6868817518876de8fd170c6a8354daca273b6191
+          python3.12 -V
+          mkdir -p evidence
+          git -C upstream ls-tree -r HEAD > evidence/upstream-tree.txt
+          (cd upstream; python3.12 -m harness2.cli.demo --output ../demo --k 2 --mode both)
+          cp demo/demo.json evidence/demo.json
+          python3.12 - <<'PY'
+          from pathlib import Path
+          import json
+          x=json.loads(Path('evidence/demo.json').read_text())
+          assert x['done']==2 and x['failed']==0, x
+          a=sorted(p.read_text().strip() for p in Path('demo/executions').rglob('answer.txt'))
+          assert 'Total: 85.15' in a and 'Total: 20.25' in a, a
+          Path('evidence/summary.json').write_text(json.dumps(dict(done=x['done'],failed=x['failed'],answers=a,upstream='6868817518876de8fd170c6a8354daca273b6191',model_calls=0,promotion_authorized=False),sort_keys=True))
+          print(Path('evidence/summary.json').read_text())
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-evidence
+          path: evidence/
+          retention-days: 7
+  independent:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: native-evidence
+          path: evidence
+      - name: Reproduce source demo and exercise actual OFC read-only lane gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_TERMINAL_PROMPT=0
+          git init upstream
+          git -C upstream fetch --depth=1 https://github.com/google-research/harness2.git 6868817518876de8fd170c6a8354daca273b6191
+          git -C upstream checkout --detach FETCH_HEAD
+          test "$(git -C upstream rev-parse HEAD)" = 6868817518876de8fd170c6a8354daca273b6191
+          git -C upstream ls-tree -r HEAD > tree.txt
+          cmp tree.txt evidence/upstream-tree.txt
+          (cd upstream; python3.12 -m harness2.cli.demo --output ../repro --k 2 --mode both)
+          git init ofc
+          git -C ofc fetch --depth=1 https://github.com/js775315672-spec/Harness-Ouroboros-MCP.git 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
+          git -C ofc checkout --detach FETCH_HEAD
+          test "$(git -C ofc rev-parse HEAD)" = 6b44c67a4f69cdc7cbbd983356e5795a551b48fc
+          python3.12 - <<'PY'
+          from pathlib import Path
+          import json, importlib.util
+          x=json.loads(Path('repro/demo.json').read_text())
+          a=sorted(p.read_text().strip() for p in Path('repro/executions').rglob('answer.txt'))
+          first=json.loads(Path('evidence/summary.json').read_text())
+          assert x['done']==first['done']==2 and x['failed']==first['failed']==0
+          assert a==first['answers'] and 'Total: 85.15' in a and 'Total: 20.25' in a
+          s=importlib.util.spec_from_file_location('lane','ofc/scripts/p3l_hydra_fast_lane_gate.py')
+          m=importlib.util.module_from_spec(s); s.loader.exec_module(m)
+          sha='6b44c67a4f69cdc7cbbd983356e5795a551b48fc'
+          p=dict(schema=m.SCHEMA,head_sha=sha,max_parallel=1,tasks=[dict(key='harness2_g005_review',base_sha=sha,state='pending',deps=[],paths=['experiments/harness2'],evidence_sha=None)])
+          q=m.select_lanes(p)
+          assert q['eligible']==['harness2_g005_review'] and not q['promotion_authorized'] and not q['merge_authorized'] and not q['ci_attested']
+          print(json.dumps(dict(demo_reproduced=True,ofc_read_only_lane=q,model_calls=0,production_approval=False),sort_keys=True))
+          PY
