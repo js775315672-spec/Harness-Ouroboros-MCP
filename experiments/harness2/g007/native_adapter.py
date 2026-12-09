@@ -77,7 +77,9 @@ class Adapter:
         p=load(self.task_files(task_id)/'plan.json')
         t=tree.read_tree(self.substrate.surface(),harness_dir or self.base_harness()); self.validate_tree(t)
         original=copy.deepcopy(p)
-        if t['systemprompt.md']==CAND: p=canonical(p)
+        if t['systemprompt.md']==CAND:
+            self.gate.select_lanes(original) # reject malformed inputs before normalizing
+            p=canonical(p)
         q=self.gate.select_lanes(p)
         if not safe(q): raise ValueError('unsafe result')
         rd=self.root/'executions'/hashlib.sha256(run_id.encode()).hexdigest()
@@ -104,7 +106,7 @@ class Editor(Proposer):
             choice=max(candidates)[2]
             text='<why>Prefer conflict-free ready lanes without granting authority.</why>\n```choice\n'+choice+'\n```'
         elif label.startswith('experience.'):
-            text='<edits>\ncomponent: systemprompt.md\ncandidates: inv1\nchange: canonicalize dot path aliases\nobserved: alias conflicts avoided on public examples\nverdict: helped\n</edits>\n<experience>\ncue: lane plan may use dot path aliases\nlesson: normalize valid path aliases before selecting lanes\nevidence: the pinned OFC gate compares literal path strings\nconfidence: public examples only\n</experience>'
+            text='<edits>\ncomponent: systemprompt.md\ncandidates: inv1\nchange: canonicalize dot path aliases\nobserved: alias conflicts avoided on public examples\nverdict: helped on alias cases; disjoint case unchanged\n</edits>\n<experience>\ncue: lane plan may use dot path aliases\nlesson: normalize valid path aliases before selecting lanes\nevidence: the pinned OFC gate compares literal path strings\nconfidence: public examples only\n</experience>'
         else:
             workspace=context/'harness'; p=workspace/'systemprompt.md'
             if p.read_text() not in (BASE,CAND): raise ValueError('unexpected policy')
