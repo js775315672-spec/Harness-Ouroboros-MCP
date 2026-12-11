@@ -1,0 +1,116 @@
+name: OFC G044 Runtime Qualification (No Inference)
+on:
+  push:
+    branches: [exp/ofc-g044-runtime-qualification-r1]
+permissions: {}
+concurrency:
+  group: ofc-g044-runtime-qualification-r1
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'js775315672-spec/Harness-Ouroboros-MCP' && github.event.repository.private == false && github.run_attempt == '1' && github.ref_name == 'exp/ofc-g044-runtime-qualification-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Measure runner and build pinned llama-cli (never execute)
+        shell: bash
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          echo "RUNTIME_CPU=$(nproc)"
+          grep MemTotal /proc/meminfo
+          df -h "$RUNNER_TEMP"
+          cmake --version | head -n 1
+          ninja --version
+          g++ --version | head -n 1
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          git clone --depth 1 --branch b13141 https://github.com/ggml-org/llama.cpp.git "$d/src"
+          sha="$(git -C "$d/src" rev-parse HEAD)"
+          test "$sha" = 759d43c1ea14b12bcc18b1dc4405da3a8d46ed69
+          echo "LLAMA_SOURCE_PIN_PASS=$sha"
+          cmake -S "$d/src" -B "$d/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DBUILD_SHARED_LIBS=OFF
+          if ! cmake --build "$d/build" --target llama-cli -j "$(nproc)" > "$d/build.log" 2>&1; then tail -n 80 "$d/build.log"; exit 1; fi
+          tail -n 8 "$d/build.log"
+          bin="$d/build/bin/llama-cli"
+          test -f "$bin" && test -x "$bin"
+          file "$bin"
+          echo "LLAMA_BINARY_SHA256=$(sha256sum "$bin" | cut -d' ' -f1)"
+          echo "LLAMA_BINARY_BYTES=$(stat -c %s "$bin")"
+          echo "LLAMA_BUILD_PASS; real_model_calls=0; binary_not_executed=true"
+  model:
+    if: github.repository == 'js775315672-spec/Harness-Ouroboros-MCP' && github.event.repository.private == false && github.run_attempt == '1' && github.ref_name == 'exp/ofc-g044-runtime-qualification-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Download only pinned public GGUF and check hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          url='https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/802854bfd388ed92748de119df31327962811548/Qwen3.5-2B-Q4_K_M.gguf'
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 30 --max-time 600 --output "$d/model.gguf" "$url"
+          actual="$(sha256sum "$d/model.gguf" | cut -d' ' -f1)"
+          echo "GGUF_ACTUAL_SHA256=$actual"
+          test "$actual" = aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
+          test "$(head -c 4 "$d/model.gguf")" = GGUF
+          echo "GGUF_BYTES=$(stat -c %s "$d/model.gguf")"
+          echo "GGUF_PIN_PASS; real_model_calls=0; model_not_loaded=true"
+  isolation:
+    if: github.repository == 'js775315672-spec/Harness-Ouroboros-MCP' && github.event.repository.private == false && github.run_attempt == '1' && github.ref_name == 'exp/ofc-g044-runtime-qualification-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Install bubblewrap if absent (no system security policy changes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends bubblewrap
+          fi
+          bwrap --version
+      - name: Exercise actual G044-shaped OS namespaces using inert fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$(mktemp -d)"
+          trap 'rm -rf "$d"' EXIT
+          mkdir "$d/ws"
+          printf 'inert binary fixture\n' > "$d/bin.fixture"
+          printf 'inert model fixture\n' > "$d/model.fixture"
+          printf 'host only\n' > "$d/private.fixture"
+          pidns="$(readlink /proc/self/ns/pid)"
+          netns="$(readlink /proc/self/ns/net)"
+          bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64 \
+            --ro-bind "$d/bin.fixture" /opt/ofc/llama-cli --ro-bind "$d/model.fixture" /opt/ofc/model.gguf \
+            --bind "$d/ws" /ws --chdir /ws --unshare-pid --unshare-net --proc /proc --tmpfs /tmp \
+            /usr/bin/python3 -I -B -c '
+          import os, sys, errno
+          from pathlib import Path
+          def check(ok, label):
+              if not ok: raise SystemExit(label + "_FAIL")
+              print(label + "_PASS", flush=True)
+          check(os.readlink("/proc/self/ns/pid") != sys.argv[1], "PID_NAMESPACE")
+          check(os.readlink("/proc/self/ns/net") != sys.argv[2], "NET_NAMESPACE")
+          names = [l.split(":",1)[0].strip() for l in Path("/proc/net/dev").read_text().splitlines()[2:] if ":" in l]
+          check(set(names) <= {"lo"}, "NO_EXTERNAL_INTERFACES")
+          check(not Path(sys.argv[3]).exists(), "HOST_FILE_HIDDEN")
+          for f in ("/opt/ofc/llama-cli", "/opt/ofc/model.gguf"):
+              check(Path(f).read_bytes().startswith(b"inert "), "FIXTURE_READ")
+              try:
+                  fd = os.open(f, os.O_WRONLY)
+              except OSError as e:
+                  check(e.errno in (errno.EROFS, errno.EACCES, errno.EPERM), "READ_ONLY_BIND")
+              else:
+                  os.close(fd)
+                  raise SystemExit("READ_ONLY_BIND_FAIL")
+          Path("/ws/verified").write_text("probe-pass")
+          print("WORKSPACE_WRITE_PASS", flush=True)
+          ' "$pidns" "$netns" "$d/private.fixture"
+          test "$(cat "$d/ws/verified")" = probe-pass
+          test "$(cat "$d/bin.fixture")" = 'inert binary fixture'
+          test "$(cat "$d/model.fixture")" = 'inert model fixture'
+          echo "BWRAP_ISOLATION_PASS; inert_fixtures_only=true; real_model_calls=0"
