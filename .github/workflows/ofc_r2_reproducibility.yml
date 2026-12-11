@@ -1,0 +1,27 @@
+name: OFC R2 Two Independent Runner Reproducibility (No Inference)
+on:
+  push:
+    branches: [exp/ofc-g044-r2-reproducibility-r1]
+permissions:
+  contents: read
+concurrency:
+  group: ofc-g044-r2-reproducibility-r1
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'js775315672-spec/Harness-Ouroboros-MCP' && github.event.repository.private == false && github.run_attempt == '1' && github.ref_name == 'exp/ofc-g044-r2-reproducibility-r1'
+    strategy:
+      fail-fast: false
+      matrix:
+        replica: [A, B]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fixed environment build; never execute llama-cli
+        env:
+          REPLICA: ${{ matrix.replica }}
+        shell: bash
+        run: bash r2_repro_test/build.sh
