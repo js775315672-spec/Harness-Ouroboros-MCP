@@ -1,0 +1,7 @@
+{
+  "status": "R3_REVIEW_CONTRACT_VERIFIED",
+  "contract_sha256": "9c45ff404bb446a9b88f74065636abd4d6412d1df0c2ca50830ca703663f1cb2",
+  "source_count": 5,
+  "signable_for_inference": false,
+  "promotion_status": "BLOCKED"
+}

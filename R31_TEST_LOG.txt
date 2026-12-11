@@ -1,0 +1,31 @@
+test_01_package (__main__.TestR31.test_01_package) ... ok
+test_02_exact_git_binding (__main__.TestR31.test_02_exact_git_binding) ... ok
+test_03_manifest_pin (__main__.TestR31.test_03_manifest_pin) ... ok
+test_04_binding_pin (__main__.TestR31.test_04_binding_pin) ... ok
+test_05_wrong_branch (__main__.TestR31.test_05_wrong_branch) ... ok
+test_06_wrong_commit (__main__.TestR31.test_06_wrong_commit) ... ok
+test_07_retry_block (__main__.TestR31.test_07_retry_block) ... ok
+test_08_wrong_event (__main__.TestR31.test_08_wrong_event) ... ok
+test_09_hosted_only (__main__.TestR31.test_09_hosted_only) ... ok
+test_10_operational_secrets_block (__main__.TestR31.test_10_operational_secrets_block) ... ok
+test_11_extra_file (__main__.TestR31.test_11_extra_file) ... ok
+test_12_mutated_file (__main__.TestR31.test_12_mutated_file) ... ok
+test_13_symlink_block (__main__.TestR31.test_13_symlink_block) ... ok
+test_14_external_binding_only (__main__.TestR31.test_14_external_binding_only) ... ok
+test_15_initial_ledger (__main__.TestR31.test_15_initial_ledger) ... ok
+test_16_ledger_head_drift (__main__.TestR31.test_16_ledger_head_drift) ... ok
+test_17_ledger_main_drift (__main__.TestR31.test_17_ledger_main_drift) ... ok
+test_18_ledger_tree_drift (__main__.TestR31.test_18_ledger_tree_drift) ... ok
+test_19_ledger_record_blocks (__main__.TestR31.test_19_ledger_record_blocks) ... ok
+test_20_incomplete_tree_blocks (__main__.TestR31.test_20_incomplete_tree_blocks) ... ok
+test_21_private_ledger_required (__main__.TestR31.test_21_private_ledger_required) ... ok
+test_22_remote_source_binding (__main__.TestR31.test_22_remote_source_binding) ... ok
+test_23_secret_free_child_env (__main__.TestR31.test_23_secret_free_child_env) ... ok
+test_24_get_only_and_redirect (__main__.TestR31.test_24_get_only_and_redirect) ... ok
+test_25_block_before_build (__main__.TestR31.test_25_block_before_build) ... ok
+test_26_marker_strict (__main__.TestR31.test_26_marker_strict) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.306s
+
+OK

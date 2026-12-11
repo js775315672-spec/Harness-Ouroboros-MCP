@@ -1,0 +1,138 @@
+{
+  "schema": "ofc.r22.guard_only.final.v1",
+  "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+  "run_id": 48746510178,
+  "job_id": 149851371964,
+  "run_url": "https://github.com/js775315672-spec/Harness-Ouroboros-MCP/actions/runs/48746510178",
+  "github_conclusion": "success",
+  "run_attempt": 1,
+  "created_at_utc": "2026-12-11T08:37:34Z",
+  "completed_at_utc": "2026-12-11T08:37:51Z",
+  "branch": "exp/ofc-g285-single-cpu-r22-guard-only-r1",
+  "commit": "173e61c0daf2502fcb197ca07f86eee9956d523f",
+  "tree": "f5fc64816cdd2dbaa906c67909c3bb53f97d1931",
+  "parent_commit": "eddd1a985607748e07fc371aa0f6a68ae7700344",
+  "prior_evidence": {
+    "run_id": 48744800480,
+    "audit_file": "CHATGPT_R21_FINAL_AUDIT_48744800480.json",
+    "drive_file_id": "12zEnqkm16BVTfo7zwRVvkNNyAgsjeWoX",
+    "qualification_contract_sha256": "aef95ce8d22b0766a88457a4f9b45d24331ac4e6da2f66b54e07c7b5556626c7",
+    "qualification_contract_reproduced": true,
+    "binary_candidate_sha256": "4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0",
+    "note": "R2.1 component evidence reused; its overall run failed branch restriction. R2.2 does not rebuild or re-run model isolation."
+  },
+  "changes": {
+    "active_workflow": ".github/workflows/ofc_r22_guard_only.yml",
+    "workflow_blob_sha": "2044a2750fa1d527e7202443b603199f4ede42a0",
+    "guard_test_path": "r22_test/guard.py",
+    "guard_test_blob_sha": "4c9e1a6f6815bd7c12ace79e06c00fcf62209e57",
+    "old_workflow_copy": "workflows_disabled/r21/ofc_r21_dependency_combined.yml",
+    "original_guard_test_preserved": true,
+    "original_prepare_preserved": true,
+    "embedded_R1_archive_preserved": true,
+    "scope": "New test branch and test ledger binding only in copied guard; qualification workflow excludes build/model. Existing authorization gate unchanged."
+  },
+  "results": {
+    "negative_cases": {
+      "MISSING_APPROVAL": "PASS",
+      "APPROVAL_FORGED": "PASS",
+      "APPROVAL_BINDING_MISMATCH": "PASS",
+      "APPROVAL_EXPIRED": "PASS",
+      "RETRY_ATTEMPT_BLOCKED": "PASS",
+      "APPROVAL_LIMIT_INVALID": "PASS"
+    },
+    "negative_tests_remote_unchanged": true,
+    "valid_test_approval": "ACQUIRED",
+    "replay": "APPROVAL_REUSE_BLOCKED",
+    "distinct": "SINGLE_INVOCATION_EXHAUSTED",
+    "public_RFC8032_test_vector_only": true,
+    "final_marker": "R22_GUARD_ONLY_PASS"
+  },
+  "test_ledger": {
+    "repository": "js775315672-spec/OFC-Remote-Ledger",
+    "branch": "test/h2-g044-r22-guard-20261211-r1",
+    "head": "7f29102b738cdd0930d0422e719e3e29c2497e7a",
+    "global_blob": "5ff6d7025ba5dff37e5a5589ac22b0fa7c2d0b78",
+    "winner_nonce_blob": "5ff6d7025ba5dff37e5a5589ac22b0fa7c2d0b78",
+    "distinct_nonce_blob": "19077be025dea518d363cae442225ba78448cf61",
+    "authorization_id": "TEST_ONLY_RFC8032_48746510178",
+    "distinct_authorization_id": "TEST_ONLY_RFC8032_48746510178_DISTINCT",
+    "runtime_run_id": "TEST_ONLY_48746510178",
+    "execution_target_sha256": "f09c74319fe6d0b0b83b0976b5376c8eec1981e99f9d530e1c0fc70cf43a3f8c",
+    "note": "Distinct nonce is recorded before global lock rejects the additional invocation. Test branch only."
+  },
+  "protected_refs_readback": [
+    {
+      "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+      "branch": "main",
+      "sha": "6b44c67a4f69cdc7cbbd983356e5795a551b48fc",
+      "unchanged": true
+    },
+    {
+      "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+      "branch": "exp/ofc-g285-single-cpu-v4",
+      "sha": "4a3f0ba9cc433e60c683dfbd77eff1e4c56d5c19",
+      "unchanged": true
+    },
+    {
+      "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+      "branch": "exp/ofc-g285-single-cpu-combined-test-r1",
+      "sha": "4c288c60f651c084129d7be122d346c92a4615ee",
+      "unchanged": true
+    },
+    {
+      "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+      "branch": "exp/ofc-g044-r2-reproducibility-r1",
+      "sha": "da8eb7e9b58128c1cb5011dd8efed20682fcb642",
+      "unchanged": true
+    },
+    {
+      "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+      "branch": "exp/ofc-g044-r21-dependency-combined-r1",
+      "sha": "eddd1a985607748e07fc371aa0f6a68ae7700344",
+      "unchanged": true
+    },
+    {
+      "repository": "js775315672-spec/OFC-Remote-Ledger",
+      "branch": "main",
+      "sha": "6410f11e0d659f396d418c5ed9702f5fd26ab39f",
+      "unchanged": true
+    },
+    {
+      "repository": "js775315672-spec/OFC-Remote-Ledger",
+      "branch": "ledger/h2-g044-runtime-v1",
+      "sha": "6410f11e0d659f396d418c5ed9702f5fd26ab39f",
+      "unchanged": true
+    },
+    {
+      "repository": "js775315672-spec/OFC-Remote-Ledger",
+      "branch": "test/h2-g044-r21-combined-20261211-r1",
+      "sha": "6410f11e0d659f396d418c5ed9702f5fd26ab39f",
+      "unchanged": true
+    }
+  ],
+  "constraints": {
+    "real_model_calls": 0,
+    "operational_approval_consumed": false,
+    "model_download_in_r22": false,
+    "llama_build_in_r22": false,
+    "artifact_count": 0,
+    "runner": "public standard ubuntu-latest",
+    "account_billing": "NOT_QUERIED",
+    "promotion_status": "BLOCKED",
+    "operational_signer_registration": "NOT_RUN"
+  },
+  "limitations": [
+    "Guard-only run, not a single-run full production path.",
+    "Public test key vector is not an operational approver.",
+    "Final deployment contract and independently registered approver remain pending.",
+    "No official unified state or requirement count edited."
+  ],
+  "log_evidence": [
+    "2026-12-11T08:37:42.8571803Z R21_TEST_ONLY_CONTRACT aef95ce8d22b0766a88457a4f9b45d24331ac4e6da2f66b54e07c7b5556626c7",
+    "2026-12-11T08:37:42.8707767Z R22_R21_CONTRACT_REUSE_PASS; prior_run=48744800480; no rebuild or inference",
+    "2026-12-11T08:37:44.0495114Z {\"event\": \"REMOTE_GUARD_NEGATIVE_PASS\", \"codes\": [\"MISSING_APPROVAL\", \"APPROVAL_FORGED\", \"APPROVAL_BINDING_MISMATCH\", \"APPROVAL_EXPIRED\", \"RETRY_ATTEMPT_BLOCKED\", \"APPROVAL_LIMIT_INVALID\"], \"remote_unchanged\": true}",
+    "2026-12-11T08:37:49.4479501Z {\"event\": \"REMOTE_R21_GUARD_PASS\", \"test_only_public_vector\": true, \"test_branch\": \"test/h2-g044-r22-guard-20261211-r1\", \"test_head\": \"7f29102b738cdd0930d0422e719e3e29c2497e7a\", \"production_head\": \"6410f11e0d659f396d418c5ed9702f5fd26ab39f\", \"replay\": \"APPROVAL_REUSE_BLOCKED\", \"distinct\": \"SINGLE_INVOCATION_EXHAUSTED\", \"real_model_calls\": 0, \"operational_approval_consumed\": false, \"promotion_status\": \"BLOCKED\"}",
+    "2026-12-11T08:37:49.4806253Z R22_GUARD_ONLY_PASS; no build; no model; no operational approval; promotion BLOCKED"
+  ]
+}

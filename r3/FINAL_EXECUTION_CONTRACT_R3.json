@@ -1,0 +1,152 @@
+{
+  "activation_blockers": [
+    "Independent reviewer must verify raw GitHub evidence and package digest",
+    "Supply genuine independently controlled Ed25519 public key and out-of-band SPKI fingerprint",
+    "Review and integrate exact deterministic build, runtime dependency pin and exact branch/commit binding into dormant production workflow; R1 legacy inference workflow is NOT approved",
+    "Enforce initial production ledger head and repository/branch before CAS; no resetting locks",
+    "Qualify final integrated production path without inference or operational approval (prior component evidence remains valid within scope)",
+    "Freeze final deployed contract/spec/target hashes; obtain separate explicit single-inference authorization and signature",
+    "Confirm free billing conditions, no paid resources; no automatic promotion"
+  ],
+  "deployment_authorized": false,
+  "evidence_runs": {
+    "R2": {
+      "commit": "da8eb7e9b58128c1cb5011dd8efed20682fcb642",
+      "conclusion": "success",
+      "id": 48742684252
+    },
+    "R21": {
+      "commit": "eddd1a985607748e07fc371aa0f6a68ae7700344",
+      "component_verdict": "DEPENDENCY_AND_ISOLATION_PASS_BRANCH_GATE_BLOCKED",
+      "conclusion": "failure",
+      "id": 48744800480
+    },
+    "R22": {
+      "commit": "173e61c0daf2502fcb197ca07f86eee9956d523f",
+      "conclusion": "success",
+      "id": 48746510178,
+      "scope": "GUARD_ONLY"
+    }
+  },
+  "harness2_archive_sha256": "4f67743305a530d3f0f582e45288f8d8854f997c3f43f68aab6239f596d5ee68",
+  "integration_lock_sha256": "242cd1bce015641b7baec52721a949d5317db9d45546bc51ba1363078e329fd4",
+  "operational_approval_consumed": false,
+  "promotion_status": "BLOCKED",
+  "qualification_contract_sha256": "aef95ce8d22b0766a88457a4f9b45d24331ac4e6da2f66b54e07c7b5556626c7",
+  "real_model_calls": 0,
+  "registration": {
+    "approval_token_issued": false,
+    "approver_public_key_spki_sha256": null,
+    "independent_key_ownership_and_fingerprint_confirmation_required": true,
+    "known_rfc8032_public_test_vector_rejected": true,
+    "max_approval_lifetime_seconds": 3600,
+    "private_key_requested": false,
+    "state": "UNREGISTERED"
+  },
+  "review_code": {
+    "r21_test/audit.py": "00092139e93c271e973e7be7886077b6e80429134013fb0c4bbb11e14b54b711",
+    "r21_test/build.sh": "2f2cf13d3dce61cf1c7c1fb950a2f296c5b4ca2a4a2f2bc3cd436a106396408e",
+    "r21_test/build_review.sh": "ee42c2cee8cbe56cbf68bcc699aec2cecc8d6c461a1e29c600fa29366e25e31f"
+  },
+  "runtime": {
+    "allowed_observed_inventory_sha256": [
+      "825e6300241832fe84727badade56c2e81f403586c9b2d95bd2f39114539be89",
+      "cb2c7e1af9b5554e093ce5b15724cec5523d1300783e0ece7e07b8a93f3525f2"
+    ],
+    "binary_bytes": 23524608,
+    "binary_sha256": "4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0",
+    "build_args_sha256": "c0d34b539ec569730f529a9416660ad62ff565a03800907daa838931d9bb9345",
+    "compile_commands_sha256": "902477482f0a548d8f3397e2a4c994f5f95a254f4d2287a1caf539ba4d0687be",
+    "ctx_size": 1024,
+    "direct_deps_sha256": "479368f35f917528f330fd741f355d4d628e65663c40a314eeacc8a3ae6411d6",
+    "generated_inputs_sha256": "f0b54f953db43c378b193b3346e6a32f42981a71181df1855cf56cb9089025f6",
+    "gguf_bytes": 1280835840,
+    "gguf_file": "Qwen3.5-2B-Q4_K_M.gguf",
+    "gguf_sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+    "llama_cpp_commit": "759d43c1ea14b12bcc18b1dc4405da3a8d46ed69",
+    "llama_cpp_tag": "b13141",
+    "max_cost_minor": 0,
+    "max_process_starts": 1,
+    "max_real_model_calls": 1,
+    "max_tokens": 128,
+    "model_id": "q35-2",
+    "network_for_model": false,
+    "observed_files": 1579,
+    "prompt_sha256": "588db2b6d593bc3bc082af99f0e28db8b44b0da234f94aaebfe320e66e8f79ce",
+    "prompt_text": "Summarize the purpose of a deterministic SHA-256 manifest in one sentence.",
+    "related_packages": 17,
+    "relevant_packages_sha256": "172615acc729af02d926309f49175311bef07ab1100e5c2f254c46e65d1f938c",
+    "require_bwrap": true,
+    "require_same_runner_final_validation": true,
+    "runner_image": "20261129.15.1",
+    "runtime_closure_sha256": "f9ab5ffab5e41aa57be0291497d4e2acdf5aea1fb18e03ad93d5e5b73986a554",
+    "runtime_files": {
+      "/lib64/ld-linux-x86-64.so.2": "1fe5c066cc2b552c8bf2a50f1a53d8e7054c19beadea4442dbd5128190b126f0",
+      "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "1fe5c066cc2b552c8bf2a50f1a53d8e7054c19beadea4442dbd5128190b126f0",
+      "/usr/lib/x86_64-linux-gnu/libc.so.6": "883d187bcffe07c648cc89570f75fc7fccbedb56bc2b960b070271ae7b191126",
+      "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "d119ef0e18d65f6d20cc4a7621caf4be38bb153ee5f46ba24b0f3eaac6f4a1ff",
+      "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "54136d206555a71414389995ea4f284730c83edb8faad99f5a722ba6663b5470",
+      "/usr/lib/x86_64-linux-gnu/libgomp.so.1": "4acd5951000051831ac7fdf3351e30687fba39d956ab472991f286be86129b84",
+      "/usr/lib/x86_64-linux-gnu/libm.so.6": "c5f5b1313b8efd37fbbe61ab49832fb1780aeda203e1cc3d6adeb0bab0682e7d",
+      "/usr/lib/x86_64-linux-gnu/libssl.so.3": "434dbbc4581edcd4a1ee76c4773548a47b27634ca976c56f99cd68abda71e31e",
+      "/usr/lib/x86_64-linux-gnu/libstdc++.so.6": "51c87d96c1058a08dd8ad0f7cf2af7c8e7824977dd54fe60a0cad2e157382e2b",
+      "/usr/lib/x86_64-linux-gnu/libz.so.1": "da78d3cbf7c96c9a8d2f6428c9e3e499488cb921673353a699478d12dea75e44",
+      "/usr/lib/x86_64-linux-gnu/libzstd.so.1": "086554979dc7896c657e676942f71421ccccca788003335512d1a4e62b81671b"
+    },
+    "source_epoch": "1796820222",
+    "source_inputs_sha256": "0ad86e1f4a016f3d5ee9f71d203932341fb3000b5d0b0847e5810756ffb47524",
+    "source_tree": "e28646f7cdae737ad950596553aea262b8aea9cf",
+    "system_inputs_sha256": "eca8b18c0b170b2a27e499f5b762493859c5f5ca936bdfad3cb9aeb1e887dd81",
+    "threads": 2,
+    "timeout_sec": 180,
+    "toolchain_sha256": "6a14a5c8e02139a8be04167898a23b34b6c0d37a2a01e14dcefcb58dffb8d7d2",
+    "unresolved_count": 0
+  },
+  "schema": "ofc.r3.final_execution_contract.review.v1",
+  "scope_limits": [
+    "R2.1 and R2.2 were separate runs, not a single production workflow",
+    "Observed static Ninja and ELF inputs only; dynamic loading and future environment not guaranteed",
+    "Runner inventory drift matched AWS/Azure-associated packages; provider inferred, not independently attested",
+    "Toolchain observed, not fully hermetic; exact pins must fail closed on drift",
+    "No production workflow or keys activated; no signature issued; no official progress revision changed"
+  ],
+  "signable_for_inference": false,
+  "sources": {
+    "R1": {
+      "drive_file_id": "1fXi6Fa87t1f_50oaO-vwOxJ00qRab_g5",
+      "path": "source_archives/OFC_FINAL_EXECUTION_CONTRACT_R1.zip",
+      "sha256": "16257938905b4240c5a1ab039378f6f7072d8b606b87baca48dcc7a362cd4671"
+    },
+    "R2": {
+      "drive_file_id": "1Kgv1uZ9TaTU3fDwoibiLi0qbv7GJuT-m",
+      "path": "evidence/CHATGPT_R2_REPRODUCIBILITY_FINAL_48742684252.json",
+      "sha256": "772d1e4c29eea574ad697e4651ba8a9e7010944ac356d6bde2eeaa7b9c6824ef"
+    },
+    "R21": {
+      "drive_file_id": "12zEnqkm16BVTfo7zwRVvkNNyAgsjeWoX",
+      "path": "evidence/CHATGPT_R21_FINAL_AUDIT_48744800480.json",
+      "sha256": "8ba17e85e6d13dddc9575d5b397ff460924d41c1b5fdf0adde37c0adc441ac3b"
+    },
+    "R21_SOURCE": {
+      "drive_file_id": "1XsoV2sF7a8EQfRpkkt-Oj7k1--TO2GIs",
+      "path": "source_archives/OFC_R21_DEPENDENCY_COMBINED_CANDIDATE.zip",
+      "sha256": "fa6539b1bda4ebb4f11967f2962b031c0ff142e223521a07a67fe16b05c1034d"
+    },
+    "R22": {
+      "drive_file_id": "17HO5NfLrGPDN944n1oOUEhlLvdkI5bpN",
+      "path": "evidence/CHATGPT_R22_GUARD_FINAL_48746510178.json",
+      "sha256": "908b99524f21b332d8d1a08b1b47e596bfbb697f0faca95eb529e36c9d9e2560"
+    }
+  },
+  "status": "FROZEN_REVIEW_ONLY_UNREGISTERED",
+  "target": {
+    "expected_ledger_initial_head": "6410f11e0d659f396d418c5ed9702f5fd26ab39f",
+    "future_execution_commit": null,
+    "proposed_future_execution_branch": "exp/ofc-g285-single-cpu-r3-real-r1",
+    "remote_ledger_branch": "ledger/h2-g044-runtime-v1",
+    "remote_ledger_repo": "js775315672-spec/OFC-Remote-Ledger",
+    "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+    "required_run_attempt": 1,
+    "review_build_branch": "exp/ofc-g285-single-cpu-r3-review-r1"
+  }
+}

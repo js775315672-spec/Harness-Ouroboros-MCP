@@ -1,0 +1,41 @@
+# REVIEW TEMPLATE ONLY. Do not rename/move into .github/workflows.
+# A future activation requires a new audited manifest and external binding.
+name: OFC R3.1 Qualification Review (No Inference)
+on:
+  push:
+    branches: [exp/ofc-g285-single-cpu-r3-review-r1]
+permissions:
+  contents: read
+concurrency:
+  group: ofc-r31-review
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository == 'js775315672-spec/Harness-Ouroboros-MCP' && github.event.repository.private == false && github.run_attempt == '1' && github.ref_name == 'exp/ofc-g285-single-cpu-r3-review-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Prepare isolated review Python environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v bwrap >/dev/null
+          python3 -m venv "$RUNNER_TEMP/r31-venv"
+          "$RUNNER_TEMP/r31-venv/bin/pip" install --no-cache-dir --only-binary=:all: --require-hashes -r requirements_r32_lock.txt
+      - name: External deployment binding and no-inference qualification
+        env:
+          R31_BINDING_JSON: ${{ vars.OFC_R31_EXTERNAL_BINDING_JSON }}
+          R31_BINDING_SHA: ${{ vars.OFC_R31_EXTERNAL_BINDING_SHA256 }}
+          R31_MANIFEST_SHA: ${{ vars.OFC_R31_MANIFEST_SHA256 }}
+          OFC_R31_LEDGER_READ_TOKEN: ${{ secrets.OFC_R31_LEDGER_READ_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$R31_BINDING_JSON" > "$RUNNER_TEMP/r31-binding.json"
+          unset R31_BINDING_JSON
+          "$RUNNER_TEMP/r31-venv/bin/python" -B r31.py qualify-review --manifest-sha256 "$R31_MANIFEST_SHA" --binding "$RUNNER_TEMP/r31-binding.json" --binding-sha256 "$R31_BINDING_SHA" --output "$RUNNER_TEMP/r31-evidence"

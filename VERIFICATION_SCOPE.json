@@ -1,0 +1,20 @@
+{
+  "schema":"ofc.r31.local_verification_scope.v1",
+  "r31_local_tests":{"passed":26,"failed":0,"scope":"actual local Git fixture, package checks, mocked API and fail-closed behavior"},
+  "r3_regression_tests":{"passed":14,"failed":0},
+  "shell_syntax":"PASS",
+  "disabled_yaml_parse":"PASS",
+  "remote_readonly_baseline":"OBSERVED",
+  "new_remote_runner":"NOT_RUN",
+  "actual_new_build":"NOT_RUN",
+  "new_model_download":"NOT_RUN",
+  "actual_integrated_bwrap":"NOT_RUN",
+  "new_remote_cas":"NOT_RUN",
+  "review_commit":"UNBOUND",
+  "operational_commit":"UNBOUND",
+  "independent_approver":"UNREGISTERED",
+  "workflow_active":false,
+  "real_model_calls":0,
+  "operational_approval_consumed":false,
+  "promotion_status":"BLOCKED"
+}

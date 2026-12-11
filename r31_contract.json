@@ -1,0 +1,28 @@
+{
+  "schema": "ofc.r31.deployment.review.v1",
+  "status": "DORMANT_REVIEW_ONLY_UNREGISTERED",
+  "r3_archive_sha256": "be813e595a113f9a023d912622d232371f6f028ab83494daea5117e3bf9e3680",
+  "r3_contract_sha256": "9c45ff404bb446a9b88f74065636abd4d6412d1df0c2ca50830ca703663f1cb2",
+  "qualification_contract_sha256": "aef95ce8d22b0766a88457a4f9b45d24331ac4e6da2f66b54e07c7b5556626c7",
+  "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+  "repository_id": 1458516063,
+  "review_branch": "exp/ofc-g285-single-cpu-r3-review-r1",
+  "future_operational_branch": "exp/ofc-g285-single-cpu-r3-real-r1",
+  "future_operational_commit": null,
+  "external_review_binding_required": true,
+  "ledger": {
+    "repo": "js775315672-spec/OFC-Remote-Ledger",
+    "repo_id": 1492203269,
+    "branch": "ledger/h2-g044-runtime-v1",
+    "head": "6410f11e0d659f396d418c5ed9702f5fd26ab39f",
+    "tree": "ca8d3b1a50d19807600a82f93b048ecb1e99cdca",
+    "entries": [{"path":"README.md","mode":"100644","type":"blob","sha":"9332e1e66191571c958fc6801cab1a4d5f3c66fb"}]
+  },
+  "real_model_calls": 0,
+  "operational_approval_consumed": false,
+  "deployment_authorized": false,
+  "signable_for_inference": false,
+  "promotion_status": "BLOCKED",
+  "registration_state": "UNREGISTERED",
+  "max_cost_minor": 0
+}

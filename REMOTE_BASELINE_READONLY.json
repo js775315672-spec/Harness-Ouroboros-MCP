@@ -1,0 +1,12 @@
+{
+  "schema":"ofc.r31.readonly.baseline.observation.v1",
+  "observed_date_utc":"2026-12-11",
+  "source":{"repo":"js775315672-spec/Harness-Ouroboros-MCP","id":1458516063,"visibility":"public","main":"6b44c67a4f69cdc7cbbd983356e5795a551b48fc","v4":"4a3f0ba9cc433e60c683dfbd77eff1e4c56d5c19","r22":"173e61c0daf2502fcb197ca07f86eee9956d523f"},
+  "ledger":{"repo":"js775315672-spec/OFC-Remote-Ledger","id":1492203269,"visibility":"private","main":"6410f11e0d659f396d418c5ed9702f5fd26ab39f","runtime_branch":"ledger/h2-g044-runtime-v1","runtime_head":"6410f11e0d659f396d418c5ed9702f5fd26ab39f","tree":"ca8d3b1a50d19807600a82f93b048ecb1e99cdca","truncated":false,"entries":[{"path":"README.md","mode":"100644","type":"blob","sha":"9332e1e66191571c958fc6801cab1a4d5f3c66fb","size":19}]},
+  "source_kind":"direct connector GET observations; not a runner execution receipt",
+  "remote_mutation_performed":false,
+  "new_runner_runs":0,
+  "real_model_calls":0,
+  "operational_approval_consumed":false,
+  "promotion_status":"BLOCKED"
+}

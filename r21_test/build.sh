@@ -14,7 +14,7 @@ source_commit=759d43c1ea14b12bcc18b1dc4405da3a8d46ed69
 expected_image=20261129.15.1
 fail() { printf 'R2_BLOCKED=%s\n' "$1"; exit 1; }
 [[ "${GITHUB_REPOSITORY:-}" == js775315672-spec/Harness-Ouroboros-MCP ]] || fail REPOSITORY
-[[ "${GITHUB_REF_NAME:-}" == exp/ofc-g044-r21-dependency-combined-r1 ]] || fail BRANCH
+[[ "${GITHUB_REF_NAME:-}" == exp/ofc-g285-single-cpu-r3-review-r1 ]] || fail BRANCH
 [[ "${GITHUB_RUN_ATTEMPT:-}" == 1 ]] || fail RETRY
 [[ "${REPLICA:-}" == A || "${REPLICA:-}" == B ]] || fail REPLICA
 [[ "${ImageVersion:-}" == "$expected_image" ]] || fail "IMAGE_VERSION_${ImageVersion:-MISSING}"

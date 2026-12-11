@@ -1,0 +1,171 @@
+{
+  "r1_failure_run_id": 48740847611,
+  "r1_failure_evidence_sha256": "e68ee8b2de82f9059892cddd0d8302f6d3c3ff1cddbe5a38a84b3d22da4d9eeb",
+  "r1_original_sha256": "16257938905b4240c5a1ab039378f6f7072d8b606b87baca48dcc7a362cd4671",
+  "r2_candidate_sha256": "af08fae97dc3b1d75018c302f57a430bce97713c1c7bff44caa2eb839925a250",
+  "deployment_sha256": "9325062757b1e8223a750beaa9973d22dbd7a8b41437ff4275c3f33ee8afa416",
+  "repository": "js775315672-spec/Harness-Ouroboros-MCP",
+  "branch": "exp/ofc-g044-r2-reproducibility-r1",
+  "commit": "da8eb7e9b58128c1cb5011dd8efed20682fcb642",
+  "tree": "f85a7272e524b7e78b19b8ade71c3d2b692e834f",
+  "run_id": 48742684252,
+  "run_url": "https://github.com/js775315672-spec/Harness-Ouroboros-MCP/actions/runs/48742684252",
+  "created_at": "2026-12-11T08:11:53Z",
+  "run_attempt": 1,
+  "compare_fields": [
+    "image",
+    "source_commit",
+    "source_tree",
+    "source_epoch",
+    "args_sha256",
+    "tools_sha256",
+    "packages_sha256",
+    "commands_sha256",
+    "deps_sha256",
+    "binary_sha256",
+    "binary_bytes"
+  ],
+  "schema": "ofc.r2.reproducibility.final.v1",
+  "started_receipt_sha256": "0dea23133baf293e08318c9b6b6e0d9cc89ef76e5d7e672489a42ef96f7256da",
+  "run_status": "completed",
+  "run_conclusion": "success",
+  "completed_at_utc": "2026-12-11T08:15:57Z",
+  "jobs": [
+    {
+      "replica": "A",
+      "job_id": 149838538839,
+      "conclusion": "success",
+      "log_result": {
+        "replica": "A",
+        "image": "20261129.15.1",
+        "source_commit": "759d43c1ea14b12bcc18b1dc4405da3a8d46ed69",
+        "source_tree": "e28646f7cdae737ad950596553aea262b8aea9cf",
+        "source_epoch": "1796820222",
+        "args_sha256": "c0d34b539ec569730f529a9416660ad62ff565a03800907daa838931d9bb9345",
+        "tools_sha256": "6a14a5c8e02139a8be04167898a23b34b6c0d37a2a01e14dcefcb58dffb8d7d2",
+        "commands_sha256": "902477482f0a548d8f3397e2a4c994f5f95a254f4d2287a1caf539ba4d0687be",
+        "deps_sha256": "479368f35f917528f330fd741f355d4d628e65663c40a314eeacc8a3ae6411d6",
+        "binary_sha256": "4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0",
+        "binary_bytes": 23524608,
+        "real_model_calls": 0,
+        "operational_approval_consumed": false,
+        "binary_executed": false,
+        "packages_sha256": "825e6300241832fe84727badade56c2e81f403586c9b2d95bd2f39114539be89"
+      }
+    },
+    {
+      "replica": "B",
+      "job_id": 149838538325,
+      "conclusion": "success",
+      "log_result": {
+        "replica": "B",
+        "image": "20261129.15.1",
+        "source_commit": "759d43c1ea14b12bcc18b1dc4405da3a8d46ed69",
+        "source_tree": "e28646f7cdae737ad950596553aea262b8aea9cf",
+        "source_epoch": "1796820222",
+        "args_sha256": "c0d34b539ec569730f529a9416660ad62ff565a03800907daa838931d9bb9345",
+        "tools_sha256": "6a14a5c8e02139a8be04167898a23b34b6c0d37a2a01e14dcefcb58dffb8d7d2",
+        "commands_sha256": "902477482f0a548d8f3397e2a4c994f5f95a254f4d2287a1caf539ba4d0687be",
+        "deps_sha256": "479368f35f917528f330fd741f355d4d628e65663c40a314eeacc8a3ae6411d6",
+        "binary_sha256": "4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0",
+        "binary_bytes": 23524608,
+        "real_model_calls": 0,
+        "operational_approval_consumed": false,
+        "binary_executed": false,
+        "packages_sha256": "cb2c7e1af9b5554e093ce5b15724cec5523d1300783e0ece7e07b8a93f3525f2"
+      }
+    }
+  ],
+  "log_excerpts": [
+    "2026-12-11T08:15:53.1412242Z R2_REPLICA_RESULT {\"replica\":\"A\",\"image\":\"20261129.15.1\",\"source_commit\":\"759d43c1ea14b12bcc18b1dc4405da3a8d46ed69\",\"source_tree\":\"e28646f7cdae737ad950596553aea262b8aea9cf\",\"source_epoch\":\"1796820222\",\"args_sha256\":\"c0d34b539ec569730f529a9416660ad62ff565a03800907daa838931d9bb9345\",\"tools_sha256\":\"6a14a5c8e02139a8be04167898a23b34b6c0d37a2a01e14dcefcb58dffb8d7d2\",\"packages_sha256\":\"825e6300241832fe84727badade56c2e81f403586c9b2d95bd2f39114539be89\",\"commands_sha256\":\"902477482f0a548d8f3397e2a4c994f5f95a254f4d2287a1caf539ba4d0687be\",\"deps_sha256\":\"479368f35f917528f330fd741f355d4d628e65663c40a314eeacc8a3ae6411d6\",\"binary_sha256\":\"4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0\",\"binary_bytes\":23524608,\"real_model_calls\":0,\"operational_approval_consumed\":false,\"binary_executed\":false}",
+    "2026-12-11T08:15:37.6911404Z R2_REPLICA_RESULT {\"replica\":\"B\",\"image\":\"20261129.15.1\",\"source_commit\":\"759d43c1ea14b12bcc18b1dc4405da3a8d46ed69\",\"source_tree\":\"e28646f7cdae737ad950596553aea262b8aea9cf\",\"source_epoch\":\"1796820222\",\"args_sha256\":\"c0d34b539ec569730f529a9416660ad62ff565a03800907daa838931d9bb9345\",\"tools_sha256\":\"6a14a5c8e02139a8be04167898a23b34b6c0d37a2a01e14dcefcb58dffb8d7d2\",\"packages_sha256\":\"cb2c7e1af9b5554e093ce5b15724cec5523d1300783e0ece7e07b8a93f3525f2\",\"commands_sha256\":\"902477482f0a548d8f3397e2a4c994f5f95a254f4d2287a1caf539ba4d0687be\",\"deps_sha256\":\"479368f35f917528f330fd741f355d4d628e65663c40a314eeacc8a3ae6411d6\",\"binary_sha256\":\"4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0\",\"binary_bytes\":23524608,\"real_model_calls\":0,\"operational_approval_consumed\":false,\"binary_executed\":false}"
+  ],
+  "comparison": {
+    "image": {
+      "A": "20261129.15.1",
+      "B": "20261129.15.1",
+      "match": true
+    },
+    "source_commit": {
+      "A": "759d43c1ea14b12bcc18b1dc4405da3a8d46ed69",
+      "B": "759d43c1ea14b12bcc18b1dc4405da3a8d46ed69",
+      "match": true
+    },
+    "source_tree": {
+      "A": "e28646f7cdae737ad950596553aea262b8aea9cf",
+      "B": "e28646f7cdae737ad950596553aea262b8aea9cf",
+      "match": true
+    },
+    "source_epoch": {
+      "A": "1796820222",
+      "B": "1796820222",
+      "match": true
+    },
+    "args_sha256": {
+      "A": "c0d34b539ec569730f529a9416660ad62ff565a03800907daa838931d9bb9345",
+      "B": "c0d34b539ec569730f529a9416660ad62ff565a03800907daa838931d9bb9345",
+      "match": true
+    },
+    "tools_sha256": {
+      "A": "6a14a5c8e02139a8be04167898a23b34b6c0d37a2a01e14dcefcb58dffb8d7d2",
+      "B": "6a14a5c8e02139a8be04167898a23b34b6c0d37a2a01e14dcefcb58dffb8d7d2",
+      "match": true
+    },
+    "packages_sha256": {
+      "A": "825e6300241832fe84727badade56c2e81f403586c9b2d95bd2f39114539be89",
+      "B": "cb2c7e1af9b5554e093ce5b15724cec5523d1300783e0ece7e07b8a93f3525f2",
+      "match": false
+    },
+    "commands_sha256": {
+      "A": "902477482f0a548d8f3397e2a4c994f5f95a254f4d2287a1caf539ba4d0687be",
+      "B": "902477482f0a548d8f3397e2a4c994f5f95a254f4d2287a1caf539ba4d0687be",
+      "match": true
+    },
+    "deps_sha256": {
+      "A": "479368f35f917528f330fd741f355d4d628e65663c40a314eeacc8a3ae6411d6",
+      "B": "479368f35f917528f330fd741f355d4d628e65663c40a314eeacc8a3ae6411d6",
+      "match": true
+    },
+    "binary_sha256": {
+      "A": "4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0",
+      "B": "4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0",
+      "match": true
+    },
+    "binary_bytes": {
+      "A": 23524608,
+      "B": 23524608,
+      "match": true
+    }
+  },
+  "matched_fields": 10,
+  "total_fields": 11,
+  "binary_reproducibility": "PASS_TWO_INDEPENDENT_JOBS",
+  "full_environment_identity": "FAIL_PACKAGE_INVENTORY_MISMATCH",
+  "final_verdict": "BINARY_REPRODUCIBILITY_VERIFIED_ENVIRONMENT_DRIFT_OPEN",
+  "candidate_binary_sha256": "4e8ee2aeef6d586e2307ab046ee382f81f4f8808328dc0d687ca12ca3283d4e0",
+  "candidate_binary_bytes": 23524608,
+  "binary_pin_update_allowed": false,
+  "production_approval_registration": "BLOCKED",
+  "observed_protected_refs": {
+    "source_main": "6b44c67a4f69cdc7cbbd983356e5795a551b48fc",
+    "source_preflight": "4a3f0ba9cc433e60c683dfbd77eff1e4c56d5c19",
+    "r1_branch": "4c288c60f651c084129d7be122d346c92a4615ee",
+    "ledger_main": "6410f11e0d659f396d418c5ed9702f5fd26ab39f",
+    "ledger_runtime": "6410f11e0d659f396d418c5ed9702f5fd26ab39f"
+  },
+  "workflow_artifacts": 0,
+  "real_model_calls": 0,
+  "operational_approval_consumed": false,
+  "binary_executed": false,
+  "cost_policy": "standard public runner, no paid runner or artifact storage requested; billing not independently verified",
+  "promotion_status": "BLOCKED",
+  "limitations": [
+    "Package inventory lists were hashed but not retained or printed, so differing package names and cause cannot be recovered from this run.",
+    "Tool hashes cover enumerated executables only; dependency hashes cover direct DT_NEEDED library resolution only, not full transitive dependency closure or all build inputs.",
+    "Two independent jobs on the same image version are evidence for observed reproducibility, not a proof of all future builds.",
+    "No binary retained, no R2 combined runtime trial, no production signature or execution contract registration, no inference.",
+    "This receipt contains selected exact result log excerpts, not the full raw logs.",
+    "No official unified state or requirement counts modified."
+  ],
+  "next_recommended_action": "Audit package inventory divergence with explicit inventory retention in logs, compare relevant build/runtime dependency closure, then requalify the R2 binary with combined no-inference tests and independent audit before pinning or registration."
+}

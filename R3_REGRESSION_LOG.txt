@@ -1,0 +1,19 @@
+test_binary_tamper (__main__.R3Tests.test_binary_tamper) ... ok
+test_ledger_tamper (__main__.R3Tests.test_ledger_tamper) ... ok
+test_limit_tamper (__main__.R3Tests.test_limit_tamper) ... ok
+test_observation_pin_check (__main__.R3Tests.test_observation_pin_check) ... ok
+test_observation_runtime_drift (__main__.R3Tests.test_observation_runtime_drift) ... ok
+test_observation_unknown_inventory (__main__.R3Tests.test_observation_unknown_inventory) ... ok
+test_registration_reject_private_material (__main__.R3Tests.test_registration_reject_private_material) ... ok
+test_registration_reject_test_key (__main__.R3Tests.test_registration_reject_test_key) ... ok
+test_registration_wrong_contract_digest (__main__.R3Tests.test_registration_wrong_contract_digest) ... ok
+test_review_script_exact_change (__main__.R3Tests.test_review_script_exact_change) ... ok
+test_signable_forbidden (__main__.R3Tests.test_signable_forbidden) ... ok
+test_tampered_receipt (__main__.R3Tests.test_tampered_receipt) ... ok
+test_verified_evidence (__main__.R3Tests.test_verified_evidence) ... ok
+test_workflow_commit_not_bound (__main__.R3Tests.test_workflow_commit_not_bound) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.057s
+
+OK
