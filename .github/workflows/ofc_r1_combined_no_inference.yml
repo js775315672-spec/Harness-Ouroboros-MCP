@@ -1,0 +1,81 @@
+name: OFC R1 Combined Runtime and Test Approval (No Inference)
+on:
+  push:
+    branches: [exp/ofc-g285-single-cpu-combined-test-r1]
+permissions:
+  contents: read
+concurrency:
+  group: ofc-r1-combined-test-r1
+  cancel-in-progress: false
+jobs:
+  combined:
+    if: github.repository == 'js775315672-spec/Harness-Ouroboros-MCP' && github.event.repository.private == false && github.run_attempt == '1' && github.ref_name == 'exp/ofc-g285-single-cpu-combined-test-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Extract exact inert R1 candidate outside repository workflow paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/ofc-r1-qualification"
+          mkdir -p "$d"
+          base64 -d r1_combined_test/r1.zip.b64 > "$d/r1.zip"
+          echo '16257938905b4240c5a1ab039378f6f7072d8b606b87baca48dcc7a362cd4671  '"$d/r1.zip" | sha256sum -c --strict
+          python3 - "$d" <<'PY'
+          import sys,zipfile,stat
+          from pathlib import Path
+          d=Path(sys.argv[1]);root=d/'r1'
+          with zipfile.ZipFile(d/'r1.zip') as z:
+              names=z.namelist()
+              assert len(names)==len(set(names))==20
+              assert all(not Path(n).is_absolute() and '..' not in Path(n).parts and not stat.S_ISLNK(i.external_attr>>16) for n,i in zip(names,z.infolist()))
+              assert z.testzip() is None
+              z.extractall(root)
+          PY
+          (cd "$d/r1" && sha256sum -c --strict MANIFEST.sha256)
+          echo "QUAL_ROOT=$d/r1" >> "$GITHUB_ENV"
+          echo "QUAL_WORK=$d" >> "$GITHUB_ENV"
+      - name: Install pinned dependency and bubblewrap without secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends bubblewrap
+          fi
+          python3 -m venv "$QUAL_WORK/venv"
+          "$QUAL_WORK/venv/bin/pip" install --no-cache-dir cryptography==44.0.0
+          echo "$QUAL_WORK/venv/bin" >> "$GITHUB_PATH"
+      - name: Rebuild pinned llama-cli and download fixed GGUF on this runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          nproc; grep MemTotal /proc/meminfo; df -h "$RUNNER_TEMP"
+          git clone --depth 1 --branch b13141 https://github.com/ggml-org/llama.cpp.git "$QUAL_WORK/src"
+          test "$(git -C "$QUAL_WORK/src" rev-parse HEAD)" = 759d43c1ea14b12bcc18b1dc4405da3a8d46ed69
+          cmake -S "$QUAL_WORK/src" -B "$QUAL_WORK/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF -DBUILD_SHARED_LIBS=OFF
+          if ! cmake --build "$QUAL_WORK/build" --target llama-cli -j "$(nproc)" > "$QUAL_WORK/build.log" 2>&1; then tail -n 60 "$QUAL_WORK/build.log"; exit 1; fi
+          tail -n 4 "$QUAL_WORK/build.log"
+          test -x "$QUAL_WORK/build/bin/llama-cli"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 30 --max-time 600 --output "$QUAL_WORK/model.gguf" 'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/802854bfd388ed92748de119df31327962811548/Qwen3.5-2B-Q4_K_M.gguf'
+          test "$(head -c 4 "$QUAL_WORK/model.gguf")" = GGUF
+          echo "QUAL_BINARY=$QUAL_WORK/build/bin/llama-cli" >> "$GITHUB_ENV"
+          echo "QUAL_MODEL=$QUAL_WORK/model.gguf" >> "$GITHUB_ENV"
+      - name: Verify R1 actual mounts, strict pins and unregistered fail-closed path
+        run: python3 -B r1_combined_test/check.py
+      - name: Verify real R1 signature guard and CAS on test-only branch
+        env:
+          OFC_REMOTE_LEDGER_TOKEN: ${{ secrets.OFC_REMOTE_LEDGER_TOKEN }}
+        run: python3 -B r1_combined_test/guard.py
+      - name: Final strict pin decision (never automatically repin)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(cat "$QUAL_ROOT/binary_pin_match.txt")" != true ]; then
+            echo 'R1_COMBINED_BLOCKED_BINARY_PIN_MISMATCH; no inference; no operational consumption'
+            exit 1
+          fi
+          echo 'R1_COMBINED_NO_INFERENCE_PASS; production approval still unregistered; promotion BLOCKED'
