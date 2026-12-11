@@ -1,0 +1,21 @@
+name: OFC G044 Remote CAS Runner Test (No Model)
+on:
+  push:
+    branches: [exp/ofc-g285-cas-runner-r1]
+permissions:
+  contents: read
+jobs:
+  cas-test:
+    if: github.repository == 'js775315672-spec/Harness-Ouroboros-MCP' && github.event.repository.private == false && github.run_attempt == '1' && github.ref == 'refs/heads/exp/ofc-g285-cas-runner-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test-only G044 CAS with scoped credential
+        env:
+          OFC_REMOTE_LEDGER_REPO: ${{ vars.OFC_REMOTE_LEDGER_REPO }}
+          OFC_REMOTE_LEDGER_BRANCH: ${{ vars.OFC_REMOTE_LEDGER_BRANCH }}
+          OFC_REMOTE_LEDGER_TOKEN: ${{ secrets.OFC_REMOTE_LEDGER_TOKEN }}
+        run: python3 -I -B cas_runner_test/check.py
